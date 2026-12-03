@@ -1,6 +1,3 @@
-// watch complete making video from here , please subscribe and support us
-// you can buy components and this kit from www.esclabs.in 
-
 // ==================================================
 // EDISON SCIENCE CORNER  - ESCLABS
 // ==================================================
@@ -9,6 +6,76 @@
 #include <WebServer.h>
 #include <Preferences.h>
 #include <HTTPClient.h>
+#include <WiFiClientSecure.h>
+
+String aiThought = "Думаю над шуткой...";
+unsigned long lastAiUpdate = 0;
+
+// --- ИКОНКИ ДЛЯ ИГРЫ "КАМЕНЬ-НОЖНИЦЫ-БУМАГА" (24x24) ---
+const unsigned char bmp_rock[] PROGMEM = {
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7e, 0x00, 0x03, 0xff, 0xc0, 0x07, 0xff, 0xe0, 0x0f,
+  0xff, 0xf0, 0x1f, 0xff, 0xf8, 0x3f, 0xff, 0xfc, 0x3f, 0xff, 0xfc, 0x7f, 0xff, 0xfe, 0x7f, 0xff,
+  0xfe, 0x7f, 0xff, 0xfe, 0x7f, 0xff, 0xfe, 0x7f, 0xff, 0xfe, 0x3f, 0xff, 0xfc, 0x3f, 0xff, 0xfc,
+  0x1f, 0xff, 0xf8, 0x0f, 0xff, 0xf0, 0x07, 0xff, 0xe0, 0x01, 0xff, 0x80, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+const unsigned char bmp_scissors[] PROGMEM = {
+  0x00, 0x00, 0x00, 0x18, 0x00, 0x18, 0x3c, 0x00, 0x3c, 0x3c, 0x00, 0x3c, 0x1e, 0x00, 0x78, 0x0f,
+  0x00, 0xf0, 0x07, 0x81, 0xe0, 0x03, 0xc3, 0xc0, 0x01, 0xe7, 0x80, 0x00, 0xff, 0x00, 0x00, 0x7e,
+  0x00, 0x00, 0x7e, 0x00, 0x00, 0xff, 0x00, 0x01, 0xe7, 0x80, 0x03, 0xc3, 0xc0, 0x07, 0x81, 0xe0,
+  0x0f, 0x00, 0xf0, 0x1f, 0x81, 0xf8, 0x3f, 0xc3, 0xfc, 0x39, 0xc3, 0x9c, 0x39, 0xc3, 0x9c, 0x1f,
+  0x81, 0xf8, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+const unsigned char bmp_paper[] PROGMEM = {
+  0x00, 0x00, 0x00, 0x07, 0xff, 0xc0, 0x07, 0xff, 0xe0, 0x07, 0xff, 0xf0, 0x07, 0xff, 0xf8, 0x07,
+  0x00, 0x38, 0x07, 0x00, 0x38, 0x07, 0xff, 0xb8, 0x07, 0x00, 0x38, 0x07, 0x00, 0x38, 0x07, 0xff,
+  0xb8, 0x07, 0x00, 0x38, 0x07, 0x00, 0x38, 0x07, 0xff, 0xb8, 0x07, 0x00, 0x38, 0x07, 0x00, 0x38,
+  0x07, 0x00, 0x38, 0x07, 0x00, 0x38, 0x07, 0xff, 0xf8, 0x07, 0xff, 0xf8, 0x00, 0x00, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+int rpsChoice = 0;          // 0 = Камень, 1 = Ножницы, 2 = Бумага
+bool rpsSpinning = false;   // Идёт ли сейчас анимация броска
+unsigned long rpsSpinStart = 0;
+
+
+// Перекодировка UTF-8 -> Windows-1251 для корректного вывода русских букв
+String utf8rus(String source) {
+  int i, k;
+  String target;
+  unsigned char n;
+  char m[2] = { '0', '\0' };
+  k = source.length();
+  i = 0;
+
+  while (i < k) {
+    n = source[i];
+    i++;
+    if (n >= 0xC0) {
+      switch (n) {
+        case 0xD0: {
+          n = source[i]; i++;
+          if (n == 0x81) { n = 0xA8; break; }
+          if (n >= 0x90 && n <= 0xBF) n = n + 0x30;
+          break;
+        }
+        case 0xD1: {
+          n = source[i]; i++;
+          if (n == 0x91) { n = 0xB8; break; }
+          if (n >= 0x80 && n <= 0x8F) n = n + 0x70;
+          break;
+        }
+      }
+    }
+    m[0] = n;
+    target = target + String(m);
+  }
+  return target;
+}
+
+
 #include <Arduino_JSON.h>
 #include <Wire.h>
 #include <Adafruit_GFX.h>
@@ -27,6 +94,39 @@
 #define SDA_PIN 8
 #define SCL_PIN 9
 #define TOUCH_PIN 7
+#define BUZZER_PIN 4
+
+void playHappySound() {
+  tone(BUZZER_PIN, 1000, 80); delay(90);
+  tone(BUZZER_PIN, 1500, 120); delay(130);
+  noTone(BUZZER_PIN);
+}
+
+void playTapSound() {
+  tone(BUZZER_PIN, 800, 40);
+  delay(45);
+  noTone(BUZZER_PIN);
+}
+
+void playSadSound() {
+  tone(BUZZER_PIN, 500, 150); delay(160);
+  tone(BUZZER_PIN, 350, 250); delay(260);
+  noTone(BUZZER_PIN);
+}
+
+void playAngrySound() {
+  tone(BUZZER_PIN, 200, 100); delay(110);
+  tone(BUZZER_PIN, 180, 150); delay(160);
+  noTone(BUZZER_PIN);
+}
+
+void playSurprisedSound() {
+  tone(BUZZER_PIN, 600, 60); delay(65);
+  tone(BUZZER_PIN, 1200, 60); delay(65);
+  tone(BUZZER_PIN, 1800, 100); delay(110);
+  noTone(BUZZER_PIN);
+}
+
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 
@@ -43,6 +143,29 @@ const unsigned char bmp_tiny_drop[] PROGMEM = { 0x10, 0x38, 0x7c, 0xfe, 0xfe, 0x
 const unsigned char bmp_heart[] PROGMEM = { 0x00, 0x00, 0x0c, 0x60, 0x1e, 0xf0, 0x3f, 0xf8, 0x7f, 0xfc, 0x7f, 0xfc, 0x7f, 0xfc, 0x3f, 0xf8, 0x1f, 0xf0, 0x0f, 0xe0, 0x07, 0xc0, 0x03, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_zzz[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7e, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7c, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_anger[] PROGMEM = { 0x00, 0x00, 0x11, 0x10, 0x2a, 0x90, 0x44, 0x40, 0x80, 0x20, 0x80, 0x20, 0x44, 0x40, 0x2a, 0x90, 0x11, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+// Знак вопроса (для эмоции замешательства MOOD_CONFUSED)
+const unsigned char bmp_question[] PROGMEM = {
+  0x00, 0x00, 0x03, 0xc0, 0x07, 0xe0, 0x0c, 0x30, 0x0c, 0x30, 0x00, 0x60, 0x01, 0xc0, 0x01, 0x80,
+  0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+// Звёздочка / Искра (для восторга MOOD_EXCITED или радости MOOD_HAPPY)
+const unsigned char bmp_star[] PROGMEM = {
+  0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x03, 0xc0, 0x3f, 0xfc, 0x1f, 0xf8, 0x07, 0xe0, 0x0f, 0xf0,
+  0x0f, 0xf0, 0x1c, 0x38, 0x30, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+// Музыкальная нота (для хорошего настроения или когда играет звук)
+const unsigned char bmp_note[] PROGMEM = {
+  0x00, 0x00, 0x01, 0xf0, 0x01, 0xf8, 0x01, 0x98, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x07, 0x80,
+  0x0f, 0x80, 0x0f, 0x80, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
+
+// Рожки (для хитрой эмоции MOOD_DEVIL)
+const unsigned char bmp_horns[] PROGMEM = {
+  0x00, 0x00, 0x20, 0x04, 0x30, 0x0c, 0x38, 0x1c, 0x1c, 0x38, 0x1e, 0x78, 0x0f, 0xf0, 0x00, 0x00,
+  0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+};
 
 // --- GLOBALS ---
 int currentPage = 0;
@@ -67,7 +190,13 @@ const unsigned long PAGE_INTERVAL = 8000;
 #define MOOD_EXCITED 6
 #define MOOD_LOVE 7
 #define MOOD_SUSPICIOUS 8
+#define MOOD_DEVIL 9      // Хитрая ухмылка
+#define MOOD_CONFUSED 10  // Замешательство
 int currentMood = MOOD_NORMAL;
+int currentMood = MOOD_NORMAL;
+int lastChimeHour = -1;              // <-- ДОБАВИТЬ (для озвучки каждого часа)
+unsigned long lastRandomMood = 0;    // <-- ДОБАВИТЬ (таймер случайных эмоций)
+
 
 String city;       // Loaded from Preferences
 String countryCode; // Loaded from Preferences
@@ -177,13 +306,13 @@ void loadConfig() {
   countryCode = prefs.getString("country", "");
   tzString    = prefs.getString("tz", "");
   prefs.end();
-  if (wifiSsid.isEmpty()) {
-    wifiSsid    = "edison science corner";
-    wifiPass    = "eeeeeeee";
-    apiKey      = "45fcf5807a5920e2006c2b8a077d423f";
-    city        = "Idukki";
-    countryCode = "IN";
-    tzString    = "IST-5:30";
+   if (wifiSsid.isEmpty()) {
+  wifiSsid = "";
+  wifiPass = "";
+  apiKey = "45fcf5807a5920e2006c2b8a077d423f";
+  city = "Magnitogorsk"; // Можете сразу вписать свой город
+  countryCode = "RU";
+  tzString = "YEKT-5";
   } else {
     if (apiKey.isEmpty())  apiKey = "45fcf5807a5920e2006c2b8a077d423f";
     if (city.isEmpty())    city = "Idukki";
@@ -332,10 +461,33 @@ void handleTouch() {
       lastPageSwitch = now;
       if (currentPage == 0) {
         currentMood++;
-        if (currentMood > MOOD_SUSPICIOUS) currentMood = 0;
-        lastSaccade = 0;  // Trigger move
-      } else if (currentPage == 1) currentPage = 3;
-      else if (currentPage == 2) currentPage = 4;
+        if (currentMood > MOOD_CONFUSED) currentMood = 0; // Перебор всех 11 эмоций
+        lastSaccade = 0;
+
+        // Озвучка новой эмоции
+        if (currentMood == MOOD_HAPPY || currentMood == MOOD_LOVE || currentMood == MOOD_EXCITED) {
+          playHappySound();
+        } else if (currentMood == MOOD_SAD || currentMood == MOOD_SLEEPY) {
+          playSadSound();
+        } else if (currentMood == MOOD_ANGRY || currentMood == MOOD_DEVIL) {
+          playAngrySound();
+        } else if (currentMood == MOOD_SURPRISED || currentMood == MOOD_CONFUSED) {
+          playSurprisedSound();
+        } else {
+          playTapSound();
+        }
+      } else if (currentPage == 1) {
+        currentPage = 3;
+        playTapSound();
+      } else if (currentPage == 2) {
+        currentPage = 4;
+        playTapSound();
+      } else if (currentPage == 5 || currentPage == 6) {
+        startRpsGame(); // Запуск игры при удержании на снегопаде или мыслях ИИ
+      } else if (currentPage == 7) {
+        currentPage = 0; // Выход из игры на экран глаз
+        playTapSound();
+      }
       isLongPressHandled = true;
     }
   } else if (!currentPinState && lastPinState) {
@@ -352,18 +504,30 @@ void handleTouch() {
         highBrightness = !highBrightness;
         display.ssd1306_command(0x81); display.ssd1306_command(highBrightness ? 255 : 1);
         display.display();
+        
+        // Двойной писк при смене яркости
+        tone(BUZZER_PIN, 1200, 40); delay(60);
+        tone(BUZZER_PIN, 1200, 40); delay(45);
+        noTone(BUZZER_PIN);
       } else if (tapCounter == 1) {
-        if (currentPage == 3) currentPage = 1;
-        else if (currentPage == 4) currentPage = 2;
-        else {
-          currentPage++;
-          if (currentPage > 2) currentPage = 0;
+        if (currentPage == 7) {
+          startRpsGame(); // Новый бросок в игре по тапу!
+        } else {
+          playTapSound();
+          if (currentPage == 3) currentPage = 1;
+          else if (currentPage == 4) currentPage = 2;
+          else if (currentPage == 0) currentPage = 6; // Глаза -> Мысли ИИ
+          else if (currentPage == 6) currentPage = 1; // Мысли ИИ -> Часы
+          else if (currentPage == 1) currentPage = 2; // Часы -> Погода
+          else if (currentPage == 2) currentPage = 5; // Погода -> Снегопад
+          else currentPage = 0;
         }
       }
       tapCounter = 0;
     }
   }
 }
+
 
 void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
@@ -446,7 +610,16 @@ void drawEyelidMask(float x, float y, float w, float h, int mood, bool isLeft) {
     if (isLeft) display.fillRect(ix, iy, iw, ih / 2 - 2, SSD1306_BLACK);
     else display.fillRect(ix, iy + ih - 8, iw, 8, SSD1306_BLACK);
   }
+  // DEVIL: Хитрая ухмылка (острые брови + приподнятые щеки)
+  else if (mood == MOOD_DEVIL) {
+    if (isLeft)
+      for (int i = 0; i < 14; i++) display.drawLine(ix, iy + i, ix + iw, iy - 6 + i, SSD1306_BLACK);
+    else
+      for (int i = 0; i < 14; i++) display.drawLine(ix, iy - 6 + i, ix + iw, iy + i, SSD1306_BLACK);
+    display.fillRect(ix, iy + ih - 8, iw, 10, SSD1306_BLACK);
+  }
 }
+
 
 void drawUltraProEye(Eye& e, bool isLeft) {
   int ix = (int)e.x;
@@ -578,6 +751,7 @@ void updatePhysicsAndMood() {
         break;
       case MOOD_HAPPY:
       case MOOD_LOVE:
+      case MOOD_EXCITED:
         leftEye.targetW = 40;
         leftEye.targetH = 32;
         rightEye.targetW = 40;
@@ -615,6 +789,18 @@ void updatePhysicsAndMood() {
         rightEye.targetW = 36;
         rightEye.targetH = 42;  // Right Wide
         break;
+      case MOOD_DEVIL:
+        leftEye.targetW = 36;
+        leftEye.targetH = 34;
+        rightEye.targetW = 36;
+        rightEye.targetH = 34;
+        break;
+      case MOOD_CONFUSED:
+        leftEye.targetW = 42;  // Один глаз большой
+        leftEye.targetH = 42;
+        rightEye.targetW = 24; // Второй маленький
+        rightEye.targetH = 24;
+        break;
     }
   }
 
@@ -622,16 +808,25 @@ void updatePhysicsAndMood() {
   rightEye.update();
 }
 
+
 void drawEmoPage() {
   updatePhysicsAndMood();
 
-  // Draw Floating Particles based on Mood
+  // Отрисовка иконок в зависимости от эмоции
   if (currentMood == MOOD_LOVE) {
     display.drawBitmap(56, 0, bmp_heart, 16, 16, SSD1306_WHITE);
   } else if (currentMood == MOOD_SLEEPY) {
     display.drawBitmap(110, 0, bmp_zzz, 16, 16, SSD1306_WHITE);
   } else if (currentMood == MOOD_ANGRY) {
     display.drawBitmap(56, 0, bmp_anger, 16, 16, SSD1306_WHITE);
+  } else if (currentMood == MOOD_CONFUSED) {
+    display.drawBitmap(56, 0, bmp_question, 16, 16, SSD1306_WHITE);
+  } else if (currentMood == MOOD_EXCITED) {
+    display.drawBitmap(56, 0, bmp_star, 16, 16, SSD1306_WHITE);
+  } else if (currentMood == MOOD_HAPPY) {
+    display.drawBitmap(110, 0, bmp_note, 16, 16, SSD1306_WHITE);
+  } else if (currentMood == MOOD_DEVIL) {
+    display.drawBitmap(56, 0, bmp_horns, 16, 16, SSD1306_WHITE);
   }
 
   drawUltraProEye(leftEye, true);
@@ -697,6 +892,53 @@ void drawClock() {
   display.setCursor((SCREEN_WIDTH - w) / 2, 62);
   display.print(dateStr);
 }
+#define NUM_FLAKES 25
+float flakeX[NUM_FLAKES];
+float flakeY[NUM_FLAKES];
+float flakeSpeed[NUM_FLAKES];
+bool flakesInit = false;
+
+void drawScreensaverPage() {
+  if (!flakesInit) {
+    for (int i = 0; i < NUM_FLAKES; i++) {
+      flakeX[i] = random(0, 128);
+      flakeY[i] = random(0, 64);
+      flakeSpeed[i] = random(5, 18) / 10.0;
+    }
+    flakesInit = true;
+  }
+
+  for (int i = 0; i < NUM_FLAKES; i++) {
+    flakeY[i] += flakeSpeed[i];
+    flakeX[i] += sin(flakeY[i] / 10.0) * 0.3;
+    
+    if (flakeY[i] > 64) {
+      flakeY[i] = 0;
+      flakeX[i] = random(0, 128);
+    }
+    
+    if (flakeSpeed[i] > 1.3) {
+      display.fillCircle((int)flakeX[i], (int)flakeY[i], 1, SSD1306_WHITE);
+    } else {
+      display.drawPixel((int)flakeX[i], (int)flakeY[i], SSD1306_WHITE);
+    }
+  }
+
+  struct tm t;
+  if (getLocalTime(&t)) {
+    char timeStr[6];
+    sprintf(timeStr, "%02d:%02d", t.tm_hour, t.tm_min);
+    
+    display.fillRoundRect(34, 20, 60, 24, 4, SSD1306_BLACK);
+    display.drawRoundRect(34, 20, 60, 24, 4, SSD1306_WHITE);
+    
+    display.setFont(&FreeSansBold9pt7b);
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(41, 38);
+    display.print(timeStr);
+  }
+} // <-- Исправлена пропущенная закрывающая скобка!
+
 void drawWeatherCard() {
   if (WiFi.status() != WL_CONNECTED) {
     display.setFont(NULL);
@@ -731,6 +973,7 @@ void drawWeatherCard() {
   display.setCursor(0, 55);
   display.print(weatherDesc);
 }
+
 void drawWorldClock() {
   time_t now;
   time(&now);
@@ -778,14 +1021,12 @@ void playBootAnimation() {
   display.setTextColor(SSD1306_WHITE);
   int cx = 64;
   int cy = 32;
-  // Expanding Circle Wipe
   for (int r = 0; r < 80; r += 4) {
     display.clearDisplay();
     display.fillCircle(cx, cy, r, SSD1306_WHITE);
     display.display();
     delay(10);
   }
-  // Inverse Wipe
   for (int r = 0; r < 80; r += 4) {
     display.clearDisplay();
     display.fillCircle(cx, cy, 80, SSD1306_WHITE);
@@ -794,11 +1035,9 @@ void playBootAnimation() {
     delay(10);
   }
 
-  // Text Display - "PR-TECH"
   display.setFont(&FreeSansBold9pt7b);
-  String bootText = "ESCLabs";
+  String bootText = "DESKBUDDY"; // Текст заставки при включении
 
-  // Calculate width to center it perfectly
   int16_t x1, y1;
   uint16_t w, h;
   display.getTextBounds(bootText, 0, 0, &x1, &y1, &w, &h);
@@ -807,25 +1046,119 @@ void playBootAnimation() {
   display.setCursor((SCREEN_WIDTH - w) / 2, 36);
   display.print(bootText);
   display.display();
-  delay(2000);
+  delay(1500);
+}
+void fetchAiThought() {
+  if (WiFi.status() != WL_CONNECTED) return;
+
+  WiFiClientSecure client;
+  client.setInsecure();
+
+  HTTPClient http;
+    String url = String("https://") + "text." + "pollinations.ai/";
+  url += "%D0%9D%D0%B0%D0%BF%D0%B8%D1%88%D0%B8%201%20%D0%BA%D0%BE%D1%80%D0%BE%D1%82%D0%BA%D1%83%D1%8E%20%D1%88%D1%83%D1%82%D0%BA%D1%83%20%D1%80%D0%BE%D0%B1%D0%BE%D1%82%D0%B0%20%D0%BD%D0%B0%20%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%BC%20%D0%B4%D0%BE%2060%20%D1%81%D0%B8%D0%BC%D0%B2%D0%BE%D0%BB%D0%BE%D0%B2?seed=" + String(random(1, 99999));
+
+
+  if (http.begin(client, url)) {
+    int httpCode = http.GET();
+    if (httpCode == 200) {
+      String text = http.getString();
+      text.trim();
+      if (text.length() > 0 && text.length() < 140) {
+        aiThought = text;
+        currentMood = MOOD_EXCITED;
+        playHappySound();
+      }
+    }
+    http.end();
+  }
+}
+void startRpsGame() {
+  currentPage = 7;
+  rpsSpinning = true;
+  rpsSpinStart = millis();
+  rpsChoice = random(0, 3);
+}
+
+void drawRpsPage() {
+  display.cp437(true);
+  unsigned long now = millis();
+
+  // Шапка экрана
+  display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
+  display.setFont(NULL);
+  display.setTextColor(SSD1306_BLACK);
+  display.setCursor(16, 3);
+  display.print(utf8rus("КАМЕНЬ-НОЖНИЦЫ"));
+  display.setTextColor(SSD1306_WHITE);
+
+  int displayItem = rpsChoice;
+
+  // Анимация "рулетки" в течение 1.2 секунды
+  if (rpsSpinning) {
+    unsigned long elapsed = now - rpsSpinStart;
+    if (elapsed < 1200) {
+      displayItem = (elapsed / 120) % 3;
+      // Короткий звук тика при смене картинки
+      static int lastTick = -1;
+      if (displayItem != lastTick) {
+        lastTick = displayItem;
+        tone(BUZZER_PIN, 600 + (displayItem * 200), 25);
+      }
+    } else {
+      rpsSpinning = false;
+      playHappySound(); // Финальный сигнал выбора
+    }
+  }
+
+  // Рисуем иконку по центру
+  const unsigned char* bmp = bmp_rock;
+  String label = "КАМЕНЬ";
+  if (displayItem == 1) { bmp = bmp_scissors; label = "НОЖНИЦЫ"; }
+  else if (displayItem == 2) { bmp = bmp_paper; label = "БУМАГА"; }
+
+  display.drawBitmap(52, 18, bmp, 24, 24, SSD1306_WHITE);
+
+  // Подпись результата и подсказка
+  display.setCursor(40, 46);
+  display.print(utf8rus(rpsSpinning ? "Думаю..." : label));
+
+  display.setCursor(4, 56);
+  display.print(utf8rus("Тап: ещё | Удерж: выход"));
+}
+
+void drawAiThoughtPage() {
+  display.cp437(true); // Включаем поддержку кириллицы
+
+  // Облачко мысли
+  display.drawRoundRect(2, 2, 124, 52, 8, SSD1306_WHITE);
+  display.fillCircle(24, 57, 3, SSD1306_WHITE);
+  display.fillCircle(16, 61, 2, SSD1306_WHITE);
+
+  // Заголовок
+  display.setFont(NULL);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(10, 6);
+  display.print(utf8rus("МЫСЛИ РОБОТА:"));
+  display.drawLine(8, 15, 118, 15, SSD1306_WHITE);
+
+  // Текст мысли
+  display.setCursor(8, 20);
+  display.print(utf8rus(aiThought));
 }
 
 void setup() {
   Wire.begin(SDA_PIN, SCL_PIN);
   pinMode(TOUCH_PIN, INPUT);
+  pinMode(BUZZER_PIN, OUTPUT);
+  playHappySound();
   display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
   display.setTextColor(SSD1306_WHITE);
 
-  // Hold touch for 3 sec at boot to force config mode
-  bool forceConfig = false;
-  for (unsigned long t = millis(); millis() - t < CONFIG_HOLD_MS; ) {
-    if (digitalRead(TOUCH_PIN)) { forceConfig = true; break; }
-    delay(80);
-  }
-
   loadConfig();
 
-  if (forceConfig) {
+  // Запускаем портал настройки автоматически, если Wi-Fi еще не сохранен
+  if (wifiSsid.isEmpty()) {
     startConfigPortal();
     return;
   }
@@ -854,6 +1187,8 @@ void setup() {
   setenv("TZ", tzString.c_str(), 1);
   tzset();
   getWeatherAndForecast();
+  fetchAiThought(); // Получаем первую шутку при старте
+  lastAiUpdate = millis();
   lastWeatherUpdate = millis();
   lastPageSwitch = millis();
 }
@@ -864,26 +1199,67 @@ void loop() {
     return;
   }
   unsigned long now = millis();
-  handleTouch();
+  handleTouch(); // Если кнопка тач не подключена, закомментируйте эту строку (// handleTouch();)
+  
+  // 1. ОЗВУЧКА КАЖДОГО ЧАСА (только днём с 08:00 до 22:00)
+  struct tm t;
+  if (getLocalTime(&t)) {
+    if (t.tm_min == 0 && t.tm_sec == 0 && t.tm_hour != lastChimeHour) {
+      lastChimeHour = t.tm_hour;
+      if (t.tm_hour >= 8 && t.tm_hour <= 22) {
+        tone(BUZZER_PIN, 1200, 50); delay(80);
+        tone(BUZZER_PIN, 1600, 80); delay(90);
+        noTone(BUZZER_PIN);
+      }
+    }
+  }
+
+  // 2. СЛУЧАЙНАЯ СМЕНА ЭМОЦИЙ В ПОКОЕ (каждые 90 секунд)
+  if (now - lastRandomMood > 90000) {
+    lastRandomMood = now;
+    currentMood = random(0, 11);
+    lastSaccade = 0;
+    
+    if (currentPage == 0) {
+      if (currentMood == MOOD_HAPPY || currentMood == MOOD_LOVE || currentMood == MOOD_EXCITED) playHappySound();
+      else if (currentMood == MOOD_CONFUSED || currentMood == MOOD_SURPRISED) playSurprisedSound();
+      else playTapSound();
+    }
+  }
+
+  // 3. ОБНОВЛЕНИЕ ПОГОДЫ (каждые 10 минут)
   if (now - lastWeatherUpdate > 600000) {
     getWeatherAndForecast();
     lastWeatherUpdate = now;
   }
 
-  if (currentPage < 3 && now - lastPageSwitch > PAGE_INTERVAL) {
-    currentPage++;
-    if (currentPage > 2) currentPage = 0;
+  // 4. ОБНОВЛЕНИЕ МЫСЛИ ИИ (каждые 15 минут)
+  if (now - lastAiUpdate > 900000) {
+    fetchAiThought();
+    lastAiUpdate = now;
+  }
+
+    // 5. АВТОМАТИЧЕСКАЯ СМЕНА СТРАНИЦ (Глаза -> Мысль ИИ -> Часы -> Погода -> Снегопад)
+  if ((currentPage <= 2 || currentPage == 5 || currentPage == 6) && now - lastPageSwitch > PAGE_INTERVAL) {
+    if (currentPage == 0) currentPage = 6;
+    else if (currentPage == 6) currentPage = 1;
+    else if (currentPage == 1) currentPage = 2;
+    else if (currentPage == 2) currentPage = 5;
+    else currentPage = 0;
+
     lastPageSwitch = now;
     lastSaccade = 0;
   }
 
   display.clearDisplay();
-  switch (currentPage) {
+    switch (currentPage) {
     case 0: drawEmoPage(); break;
     case 1: drawClock(); break;
     case 2: drawWeatherCard(); break;
     case 3: drawWorldClock(); break;
     case 4: drawForecastPage(); break;
+    case 5: drawScreensaverPage(); break;
+    case 6: drawAiThoughtPage(); break;
   }
   display.display();
 }
