@@ -306,22 +306,15 @@ void loadConfig() {
   countryCode = prefs.getString("country", "");
   tzString    = prefs.getString("tz", "");
   prefs.end();
-   if (wifiSsid.isEmpty()) {
-  wifiSsid = "";
-  wifiPass = "";
-  apiKey = "45fcf5807a5920e2006c2b8a077d423f";
-  city = "Magnitogorsk"; // Можете сразу вписать свой город
-  countryCode = "RU";
-  tzString = "YEKT-5";
-  } else {
-    if (apiKey.isEmpty())  apiKey = "45fcf5807a5920e2006c2b8a077d423f";
-    if (city.isEmpty())    city = "Idukki";
-    if (countryCode.isEmpty()) countryCode = "IN";
-    if (tzString.isEmpty()) tzString = "IST-5:30";
-  }
-}
 
-void saveConfig(const String& s, const String& p, const String& ak,
+  // Единые значения по умолчанию, если в памяти пусто
+  if (apiKey.isEmpty())      apiKey      = "45fcf5807a5920e2006c2b8a077d423f";
+  if (city.isEmpty())        city        = "Magnitogorsk";
+  if (countryCode.isEmpty()) countryCode = "RU";
+  if (tzString.isEmpty())    tzString    = "YEKT-5";
+}
+ 
+  void saveConfig(const String& s, const String& p, const String& ak,
                 const String& cty, const String& ctry, const String& tz) {
   prefs.begin("deskbuddy", false);
   prefs.putString("ssid", s);
@@ -337,9 +330,10 @@ void handleConfigRoot() {
   prefs.begin("deskbuddy", true);
   String sSsid = prefs.getString("ssid", "");
   String sApik = prefs.getString("apikey", "");
-  String sCity = prefs.getString("city", "Idukki");
-  String sCtry = prefs.getString("country", "IN");
-  String sTz   = prefs.getString("tz", "IST-5:30");
+  String sCity = prefs.getString("city", "Magnitogorsk");
+  String sCtry = prefs.getString("country", "RU");
+  String sTz   = prefs.getString("tz", "YEKT-5");
+
   prefs.end();
 
   String html = R"rawliteral(
@@ -1042,12 +1036,13 @@ void playBootAnimation() {
   uint16_t w, h;
   display.getTextBounds(bootText, 0, 0, &x1, &y1, &w, &h);
 
-  display.clearDisplay();
+    display.clearDisplay();
   display.setCursor((SCREEN_WIDTH - w) / 2, 36);
   display.print(bootText);
   display.display();
   delay(1500);
 }
+
 void fetchAiThought() {
   if (WiFi.status() != WL_CONNECTED) return;
 
@@ -1055,16 +1050,17 @@ void fetchAiThought() {
   client.setInsecure();
 
   HTTPClient http;
-    String url = String("https://") + "text." + "pollinations.ai/";
+  String url = String("https://") + "text." + "pollinations.ai/";
   url += "%D0%9D%D0%B0%D0%BF%D0%B8%D1%88%D0%B8%201%20%D0%BA%D0%BE%D1%80%D0%BE%D1%82%D0%BA%D1%83%D1%8E%20%D1%88%D1%83%D1%82%D0%BA%D1%83%20%D1%80%D0%BE%D0%B1%D0%BE%D1%82%D0%B0%20%D0%BD%D0%B0%20%D1%80%D1%83%D1%81%D1%81%D0%BA%D0%BE%D0%BC%20%D0%B4%D0%BE%2060%20%D1%81%D0%B8%D0%BC%D0%B2%D0%BE%D0%BB%D0%BE%D0%B2?seed=" + String(random(1, 99999));
-
 
   if (http.begin(client, url)) {
     int httpCode = http.GET();
     if (httpCode == 200) {
       String text = http.getString();
       text.trim();
-      if (text.length() > 0 && text.length() < 140) {
+      text.replace("\n", " ");
+      text.replace("\r", "");
+      if (text.length() > 0 && text.length() < 170) {
         aiThought = text;
         currentMood = MOOD_EXCITED;
         playHappySound();
@@ -1260,6 +1256,7 @@ void loop() {
     case 4: drawForecastPage(); break;
     case 5: drawScreensaverPage(); break;
     case 6: drawAiThoughtPage(); break;
+    case 7: drawRpsPage(); break; // <-- ДОБАВИТЬ
   }
   display.display();
 }
