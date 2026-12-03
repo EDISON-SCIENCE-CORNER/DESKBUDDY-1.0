@@ -193,7 +193,6 @@ const unsigned long PAGE_INTERVAL = 8000;
 #define MOOD_DEVIL 9      // Хитрая ухмылка
 #define MOOD_CONFUSED 10  // Замешательство
 int currentMood = MOOD_NORMAL;
-int currentMood = MOOD_NORMAL;
 int lastChimeHour = -1;              // <-- ДОБАВИТЬ (для озвучки каждого часа)
 unsigned long lastRandomMood = 0;    // <-- ДОБАВИТЬ (таймер случайных эмоций)
 
@@ -405,7 +404,10 @@ void handleConfigSave() {
 
 void startConfigPortal() {
   inConfigMode = true;
+  WiFi.disconnect(true);
+  delay(100);
   WiFi.mode(WIFI_AP);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm); // Обязательно для ESP32-C3!
   WiFi.softAP(CONFIG_AP_SSID, CONFIG_AP_PASS);
   configServer.on("/", handleConfigRoot);
   configServer.on("/save", HTTP_POST, handleConfigSave);
@@ -418,6 +420,7 @@ void startConfigPortal() {
   display.print("\n\nThen open:\n192.168.4.1");
   display.display();
 }
+
 
 // ==================================================
 // 3. LOGIC & NETWORK
@@ -1172,6 +1175,8 @@ void setup() {
   display.display();
 
   WiFi.mode(WIFI_STA);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm); // Обязательно для ESP32-C3!
+
   WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   unsigned long wifiStart = millis();
   while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 15000)) {
@@ -1194,36 +1199,7 @@ void setup() {
   lastPageSwitch = millis();
 }
 
-  // Init Eyes Center
-  leftEye.init(18, 14, 36, 36);
-  rightEye.init(74, 14, 36, 36);
-
-  playBootAnimation();
-
-  display.clearDisplay();
-  display.setFont(NULL);
-  display.setCursor(40, 30);
-  display.print("connecting");
-  display.display();
-  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
-  unsigned long wifiStart = millis();
-  while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 15000)) {
-    delay(200);
-  }
-  if (WiFi.status() != WL_CONNECTED) {
-    startConfigPortal();
-    return;
-  }
-  configTime(0, 0, ntpServer);
-  setenv("TZ", tzString.c_str(), 1);
-  tzset();
-  getWeatherAndForecast();
-  fetchAiThought(); // Получаем первую шутку при старте
-  lastAiUpdate = millis();
-  lastWeatherUpdate = millis();
-  lastPageSwitch = millis();
-}
-
+ 
 void loop() {
   if (inConfigMode) {
     configServer.handleClient();
