@@ -336,6 +336,7 @@ void handleConfigRoot() {
 
 
 
+  void handleConfigSave() {
 
   if (!configServer.hasArg("ssid") || configServer.arg("ssid").length() == 0) {
     configServer.send(400, "text/plain", "SSID required");
@@ -956,7 +957,7 @@ void fetchAiThought() {
       String text = http.getString();
       text.trim();
       text.replace("\n", " ");
-      text.replace("\(\r\)", "");
+      text.replace("\r", "");).
       if (text.length() > 0 && text.length() < 170) {
         aiThought = text;
         currentMood = MOOD_EXCITED;
