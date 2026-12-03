@@ -335,37 +335,7 @@ void handleConfigRoot() {
 
 
 
-DeskBuddy Setup
-WiFi SSID
-<input name="ssid" placeholder="Your WiFi name" value=")rawliteral";
-html += sSsid;
-html += R"rawliteral(">
-WiFi Password
-Weather (OpenWeatherMap)
-API Key
-<input name="apikey" placeholder="API key" value=")rawliteral";
-html += sApik;
-html += R"rawliteral(">
-City
-<input name="city" placeholder="e.g. London" value=")rawliteral";
-html += sCity;
-html += R"rawliteral(">
-Country Code
-<input name="country" placeholder="e.g. IN, US, GB" value=")rawliteral";
-html += sCtry;
-html += R"rawliteral(">
 
-Time
-Timezone
-<input name="tz" placeholder="e.g. IST-5:30, EST5EDT" value=")rawliteral";
-html += sTz;
-html += R"rawliteral(">
-
-Save & Reboot
-)rawliteral";
-configServer.send(200, "text/html", html);
-}
-void handleConfigSave() {
 
   if (!configServer.hasArg("ssid") || configServer.arg("ssid").length() == 0) {
     configServer.send(400, "text/plain", "SSID required");
