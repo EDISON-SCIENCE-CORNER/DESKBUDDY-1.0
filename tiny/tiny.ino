@@ -482,7 +482,8 @@ void handleTouch() {
 void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
-  String host = "http://openweathermap.org";
+  String host = String("http://") + "api.openweathermap.org/data/2.5/";
+
 
 
   String url = host + "weather?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
