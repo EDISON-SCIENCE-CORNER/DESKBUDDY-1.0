@@ -307,12 +307,13 @@ void loadConfig() {
   tzString    = prefs.getString("tz", "");
   prefs.end();
 
-  // Единые значения по умолчанию, если в памяти пусто
+  // Wi-Fi не зашиваем жёстко, чтобы можно было подключиться к любому через портал
   if (apiKey.isEmpty())      apiKey      = "45fcf5807a5920e2006c2b8a077d423f";
   if (city.isEmpty())        city        = "Magnitogorsk";
   if (countryCode.isEmpty()) countryCode = "RU";
   if (tzString.isEmpty())    tzString    = "YEKT-5";
 }
+
  
   void saveConfig(const String& s, const String& p, const String& ak,
                 const String& cty, const String& ctry, const String& tz) {
@@ -1153,11 +1154,45 @@ void setup() {
 
   loadConfig();
 
-  // Запускаем портал настройки автоматически, если Wi-Fi еще не сохранен
+  // Если сеть ещё не выбрана — сразу запускаем портал настройки (без кнопки)
   if (wifiSsid.isEmpty()) {
     startConfigPortal();
     return;
   }
+
+  leftEye.init(18, 14, 36, 36);
+  rightEye.init(74, 14, 36, 36);
+
+  playBootAnimation();
+
+  display.clearDisplay();
+  display.setFont(NULL);
+  display.setCursor(40, 30);
+  display.print("connecting");
+  display.display();
+
+  WiFi.mode(WIFI_STA);
+  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
+  unsigned long wifiStart = millis();
+  while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 15000)) {
+    delay(200);
+  }
+
+  // Если выбранный Wi-Fi недоступен — автоматически открываем портал для выбора другого
+  if (WiFi.status() != WL_CONNECTED) {
+    startConfigPortal();
+    return;
+  }
+
+  configTime(0, 0, ntpServer);
+  setenv("TZ", tzString.c_str(), 1);
+  tzset();
+  getWeatherAndForecast();
+  fetchAiThought();
+  lastAiUpdate = millis();
+  lastWeatherUpdate = millis();
+  lastPageSwitch = millis();
+}
 
   // Init Eyes Center
   leftEye.init(18, 14, 36, 36);
