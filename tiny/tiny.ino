@@ -1,5 +1,5 @@
 // ==================================================
-// EDISON SCIENCE CORNER  - ESCLABS
+// EDISON SCIENCE CORNER - ESCLABS (CLEAN & FIXED)
 // ==================================================
 
 #include <WiFi.h>
@@ -7,6 +7,15 @@
 #include <Preferences.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
+#include <Arduino_JSON.h>
+#include <Wire.h>
+#include <Adafruit_GFX.h>
+#include <Adafruit_SSD1306.h>
+#include "time.h"
+#include <math.h>
+#include <Fonts/FreeSansBold18pt7b.h>
+#include <Fonts/FreeSansBold9pt7b.h>
+#include <Fonts/FreeSans9pt7b.h>
 
 String aiThought = "Думаю над шуткой...";
 unsigned long lastAiUpdate = 0;
@@ -35,11 +44,12 @@ const unsigned char bmp_paper[] PROGMEM = {
   0x07, 0x00, 0x38, 0x07, 0x00, 0x38, 0x07, 0xff, 0xf8, 0x07, 0xff, 0xf8, 0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
-
 int rpsChoice = 0;          // 0 = Камень, 1 = Ножницы, 2 = Бумага
 bool rpsSpinning = false;   // Идёт ли сейчас анимация броска
 unsigned long rpsSpinStart = 0;
 
+// Прототип функции игры
+void startRpsGame();
 
 // Перекодировка UTF-8 -> Windows-1251 для корректного вывода русских букв
 String utf8rus(String source) {
@@ -74,17 +84,6 @@ String utf8rus(String source) {
   }
   return target;
 }
-
-
-#include <Arduino_JSON.h>
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
-#include "time.h"
-#include <math.h>
-#include <Fonts/FreeSansBold18pt7b.h>
-#include <Fonts/FreeSansBold9pt7b.h>
-#include <Fonts/FreeSans9pt7b.h>
 
 // ==================================================
 // 1. ASSETS & CONFIG
@@ -127,9 +126,7 @@ void playSurprisedSound() {
   noTone(BUZZER_PIN);
 }
 
-
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-
 // --- WEATHER ICONS ---
 const unsigned char bmp_clear[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x03, 0xc0, 0x80, 0x00, 0x0f, 0xf0, 0x00, 0x00, 0x3f, 0xfc, 0x00, 0x00, 0x7f, 0xfe, 0x00, 0x00, 0xff, 0xff, 0x00, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x00, 0xff, 0xff, 0x00, 0x3e, 0xff, 0xff, 0x7c, 0x3e, 0xff, 0xff, 0x7c, 0x3e, 0xff, 0xff, 0x7c, 0x00, 0xff, 0xff, 0x00, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x00, 0xff, 0xff, 0x00, 0x00, 0x7f, 0xfe, 0x00, 0x00, 0x3f, 0xfc, 0x00, 0x01, 0x0f, 0xf0, 0x80, 0x00, 0x03, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_clouds[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xe0, 0x00, 0x00, 0x0f, 0xf8, 0x00, 0x00, 0x1f, 0xfc, 0x00, 0x00, 0x3f, 0xfe, 0x00, 0x00, 0x3f, 0xff, 0x00, 0x00, 0x7f, 0xff, 0x80, 0x00, 0xff, 0xff, 0xc0, 0x00, 0xff, 0xff, 0xe0, 0x01, 0xff, 0xff, 0xf0, 0x03, 0xff, 0xff, 0xf8, 0x07, 0xff, 0xff, 0xfc, 0x07, 0xff, 0xff, 0xfc, 0x0f, 0xff, 0xff, 0xfe, 0x0f, 0xff, 0xff, 0xfe, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x0f, 0xff, 0xff, 0xfe, 0x07, 0xff, 0xff, 0xfc, 0x03, 0xff, 0xff, 0xf8, 0x00, 0xff, 0xff, 0xe0, 0x00, 0x3f, 0xff, 0x80, 0x00, 0x0f, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
@@ -143,25 +140,18 @@ const unsigned char bmp_tiny_drop[] PROGMEM = { 0x10, 0x38, 0x7c, 0xfe, 0xfe, 0x
 const unsigned char bmp_heart[] PROGMEM = { 0x00, 0x00, 0x0c, 0x60, 0x1e, 0xf0, 0x3f, 0xf8, 0x7f, 0xfc, 0x7f, 0xfc, 0x7f, 0xfc, 0x3f, 0xf8, 0x1f, 0xf0, 0x0f, 0xe0, 0x07, 0xc0, 0x03, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_zzz[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7e, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7c, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_anger[] PROGMEM = { 0x00, 0x00, 0x11, 0x10, 0x2a, 0x90, 0x44, 0x40, 0x80, 0x20, 0x80, 0x20, 0x44, 0x40, 0x2a, 0x90, 0x11, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-// Знак вопроса (для эмоции замешательства MOOD_CONFUSED)
 const unsigned char bmp_question[] PROGMEM = {
   0x00, 0x00, 0x03, 0xc0, 0x07, 0xe0, 0x0c, 0x30, 0x0c, 0x30, 0x00, 0x60, 0x01, 0xc0, 0x01, 0x80,
   0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
-
-// Звёздочка / Искра (для восторга MOOD_EXCITED или радости MOOD_HAPPY)
 const unsigned char bmp_star[] PROGMEM = {
   0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x03, 0xc0, 0x3f, 0xfc, 0x1f, 0xf8, 0x07, 0xe0, 0x0f, 0xf0,
   0x0f, 0xf0, 0x1c, 0x38, 0x30, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
-
-// Музыкальная нота (для хорошего настроения или когда играет звук)
 const unsigned char bmp_note[] PROGMEM = {
   0x00, 0x00, 0x01, 0xf0, 0x01, 0xf8, 0x01, 0x98, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x07, 0x80,
   0x0f, 0x80, 0x0f, 0x80, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
-
-// Рожки (для хитрой эмоции MOOD_DEVIL)
 const unsigned char bmp_horns[] PROGMEM = {
   0x00, 0x00, 0x20, 0x04, 0x30, 0x0c, 0x38, 0x1c, 0x1c, 0x38, 0x1e, 0x78, 0x0f, 0xf0, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
@@ -190,18 +180,18 @@ const unsigned long PAGE_INTERVAL = 8000;
 #define MOOD_EXCITED 6
 #define MOOD_LOVE 7
 #define MOOD_SUSPICIOUS 8
-#define MOOD_DEVIL 9      // Хитрая ухмылка
-#define MOOD_CONFUSED 10  // Замешательство
+#define MOOD_DEVIL 9
+#define MOOD_CONFUSED 10
+
 int currentMood = MOOD_NORMAL;
-int lastChimeHour = -1;              // <-- ДОБАВИТЬ (для озвучки каждого часа)
-unsigned long lastRandomMood = 0;    // <-- ДОБАВИТЬ (таймер случайных эмоций)
+int lastChimeHour = -1;
+unsigned long lastRandomMood = 0;
 
-
-String city;       // Loaded from Preferences
-String countryCode; // Loaded from Preferences
-String apiKey;   // Loaded from Preferences or defaults
-String wifiSsid; // Loaded from Preferences
-String wifiPass; // Loaded from Preferences
+String city;
+String countryCode;
+String apiKey;
+String wifiSsid;
+String wifiPass;
 unsigned long lastWeatherUpdate = 0;
 float temperature = 0.0;
 float feelsLike = 0.0;
@@ -216,28 +206,25 @@ struct ForecastDay {
 };
 ForecastDay fcast[3];
 const char* ntpServer = "pool.ntp.org";
-String tzString;   // Loaded from Preferences (e.g. "IST-5:30")
-
+String tzString;
 // ==================================================
 // 2. ULTRA PRO PHYSICS ENGINE
 // ==================================================
 
 struct Eye {
-  float x, y;  // Current position (Top-Left)
-  float w, h;  // Current size
+  float x, y;
+  float w, h;
   float targetX, targetY, targetW, targetH;
 
-  // Pupil Physics (Secondary Motion)
   float pupilX, pupilY;
   float targetPupilX, targetPupilY;
 
-  // Physics constants
   float velX, velY, velW, velH;
   float pVelX, pVelY;
-  float k = 0.12;   // Eye Spring
-  float d = 0.60;   // Eye Damping (Heavier feel)
-  float pk = 0.08;  // Pupil Spring (Softer/Laggier)
-  float pd = 0.50;  // Pupil Damping
+  float k = 0.12;
+  float d = 0.60;
+  float pk = 0.08;
+  float pd = 0.50;
 
   bool blinking;
   unsigned long lastBlink;
@@ -254,7 +241,6 @@ struct Eye {
   }
 
   void update() {
-    // 1. Main Eye Physics
     float ax = (targetX - x) * k;
     float ay = (targetY - y) * k;
     float aw = (targetW - w) * k;
@@ -270,7 +256,6 @@ struct Eye {
     w += velW;
     h += velH;
 
-    // 2. Pupil Physics (Dragging behind)
     float pax = (targetPupilX - pupilX) * pk;
     float pay = (targetPupilY - pupilY) * pk;
     pVelX = (pVelX + pax) * pd;
@@ -306,15 +291,13 @@ void loadConfig() {
   tzString    = prefs.getString("tz", "");
   prefs.end();
 
-  // Wi-Fi не зашиваем жёстко, чтобы можно было подключиться к любому через портал
   if (apiKey.isEmpty())      apiKey      = "45fcf5807a5920e2006c2b8a077d423f";
   if (city.isEmpty())        city        = "Magnitogorsk";
   if (countryCode.isEmpty()) countryCode = "RU";
   if (tzString.isEmpty())    tzString    = "YEKT-5";
 }
 
- 
-  void saveConfig(const String& s, const String& p, const String& ak,
+void saveConfig(const String& s, const String& p, const String& ak,
                 const String& cty, const String& ctry, const String& tz) {
   prefs.begin("deskbuddy", false);
   prefs.putString("ssid", s);
@@ -325,7 +308,6 @@ void loadConfig() {
   prefs.putString("tz", tz);
   prefs.end();
 }
-
 void handleConfigRoot() {
   prefs.begin("deskbuddy", true);
   String sSsid = prefs.getString("ssid", "");
@@ -333,47 +315,25 @@ void handleConfigRoot() {
   String sCity = prefs.getString("city", "Magnitogorsk");
   String sCtry = prefs.getString("country", "RU");
   String sTz   = prefs.getString("tz", "YEKT-5");
-
   prefs.end();
 
-  String html = R"rawliteral(
-<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>DeskBuddy Config</title>
-<style>
-body{font-family:sans-serif;max-width:420px;margin:30px auto;padding:24px;background:#0c1929;color:#e8f4fc;}
-h1{color:#5ba3f5;margin-bottom:8px;}
-input{width:100%;padding:10px;margin:6px 0;border:1px solid #2d4a6f;border-radius:6px;box-sizing:border-box;background:#1a2d47;color:#e8f4fc;}
-input:focus{outline:none;border-color:#5ba3f5;}
-button{width:100%;padding:12px;background:#3498db;color:#fff;border:none;border-radius:6px;font-size:16px;cursor:pointer;margin-top:16px;}
-button:hover{background:#2980b9;}
-label{display:block;margin-top:14px;color:#8ab4e8;font-size:14px;}
-.section{margin-top:20px;padding-top:16px;border-top:1px solid #1e3a5f;}
-.section-title{color:#5ba3f5;font-size:13px;margin-bottom:8px;}
-</style></head><body>
-<h1>DeskBuddy Setup</h1>
-<form action="/save" method="POST">
-<label>WiFi SSID</label><input name="ssid" placeholder="Your WiFi name" value=")rawliteral";
-  html += sSsid;
-  html += R"rawliteral(">
-<label>WiFi Password</label><input name="pass" type="password" placeholder="WiFi password">
-<div class="section"><div class="section-title">Weather (OpenWeatherMap)</div>
-<label>API Key</label><input name="apikey" placeholder="API key" value=")rawliteral";
-  html += sApik;
-  html += R"rawliteral(">
-<label>City</label><input name="city" placeholder="e.g. London" value=")rawliteral";
-  html += sCity;
-  html += R"rawliteral(">
-<label>Country Code</label><input name="country" placeholder="e.g. IN, US, GB" value=")rawliteral";
-  html += sCtry;
-  html += R"rawliteral(">
-</div>
-<div class="section"><div class="section-title">Time</div>
-<label>Timezone</label><input name="tz" placeholder="e.g. IST-5:30, EST5EDT" value=")rawliteral";
-  html += sTz;
-  html += R"rawliteral(">
-</div>
-<button type="submit">Save &amp; Reboot</button>
-</form></body></html>)rawliteral";
+  String html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>";
+  html += "<title>DeskBuddy Config</title><style>";
+  html += "body{font-family:sans-serif;max-width:420px;margin:30px auto;padding:24px;background:#0c1929;color:#e8f4fc;}";
+  html += "h1{color:#5ba3f5;margin-bottom:8px;}";
+  html += "input{width:100%;padding:10px;margin:6px 0;border:1px solid #2d4a6f;border-radius:6px;box-sizing:border-box;background:#1a2d47;color:#e8f4fc;}";
+  html += "button{width:100%;padding:12px;background:#3498db;color:#fff;border:none;border-radius:6px;font-size:16px;cursor:pointer;margin-top:16px;}";
+  html += "label{display:block;margin-top:14px;color:#8ab4e8;font-size:14px;}";
+  html += ".section{margin-top:20px;padding-top:16px;border-top:1px solid #1e3a5f;}";
+  html += "</style></head><body><h1>DeskBuddy Setup</h1><form action='/save' method='POST'>";
+  html += "<label>WiFi SSID</label><input name='ssid' value='" + sSsid + "'>";
+  html += "<label>WiFi Password</label><input name='pass' type='password'>";
+  html += "<div class='section'><label>API Key</label><input name='apikey' value='" + sApik + "'>";
+  html += "<label>City</label><input name='city' value='" + sCity + "'>";
+  html += "<label>Country Code</label><input name='country' value='" + sCtry + "'></div>";
+  html += "<div class='section'><label>Timezone</label><input name='tz' value='" + sTz + "'></div>";
+  html += "<button type='submit'>Save & Reboot</button></form></body></html>";
+
   configServer.send(200, "text/html", html);
 }
 
@@ -390,9 +350,9 @@ void handleConfigSave() {
   String tz  = configServer.arg("tz");
   prefs.begin("deskbuddy", true);
   if (ak.isEmpty())  ak  = prefs.getString("apikey", "45fcf5807a5920e2006c2b8a077d423f");
-  if (cty.isEmpty()) cty = prefs.getString("city", "Idukki");
-  if (ctr.isEmpty()) ctr = prefs.getString("country", "IN");
-  if (tz.isEmpty())  tz  = prefs.getString("tz", "IST-5:30");
+  if (cty.isEmpty()) cty = prefs.getString("city", "Magnitogorsk");
+  if (ctr.isEmpty()) ctr = prefs.getString("country", "RU");
+  if (tz.isEmpty())  tz  = prefs.getString("tz", "YEKT-5");
   prefs.end();
   saveConfig(s, p, ak, cty, ctr, tz);
   configServer.send(200, "text/html",
@@ -404,10 +364,7 @@ void handleConfigSave() {
 
 void startConfigPortal() {
   inConfigMode = true;
-  WiFi.disconnect(true);
-  delay(100);
   WiFi.mode(WIFI_AP);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm); // Обязательно для ESP32-C3!
   WiFi.softAP(CONFIG_AP_SSID, CONFIG_AP_PASS);
   configServer.on("/", handleConfigRoot);
   configServer.on("/save", HTTP_POST, handleConfigSave);
@@ -420,7 +377,6 @@ void startConfigPortal() {
   display.print("\n\nThen open:\n192.168.4.1");
   display.display();
 }
-
 
 // ==================================================
 // 3. LOGIC & NETWORK
@@ -447,7 +403,6 @@ void updateMoodBasedOnWeather() {
   else if (temperature < 5) m = MOOD_SLEEPY;
   currentMood = m;
 }
-
 void handleTouch() {
   bool currentPinState = digitalRead(TOUCH_PIN);
   unsigned long now = millis();
@@ -459,10 +414,9 @@ void handleTouch() {
       lastPageSwitch = now;
       if (currentPage == 0) {
         currentMood++;
-        if (currentMood > MOOD_CONFUSED) currentMood = 0; // Перебор всех 11 эмоций
+        if (currentMood > MOOD_CONFUSED) currentMood = 0;
         lastSaccade = 0;
 
-        // Озвучка новой эмоции
         if (currentMood == MOOD_HAPPY || currentMood == MOOD_LOVE || currentMood == MOOD_EXCITED) {
           playHappySound();
         } else if (currentMood == MOOD_SAD || currentMood == MOOD_SLEEPY) {
@@ -481,9 +435,9 @@ void handleTouch() {
         currentPage = 4;
         playTapSound();
       } else if (currentPage == 5 || currentPage == 6) {
-        startRpsGame(); // Запуск игры при удержании на снегопаде или мыслях ИИ
+        startRpsGame();
       } else if (currentPage == 7) {
-        currentPage = 0; // Выход из игры на экран глаз
+        currentPage = 0;
         playTapSound();
       }
       isLongPressHandled = true;
@@ -503,21 +457,20 @@ void handleTouch() {
         display.ssd1306_command(0x81); display.ssd1306_command(highBrightness ? 255 : 1);
         display.display();
         
-        // Двойной писк при смене яркости
         tone(BUZZER_PIN, 1200, 40); delay(60);
         tone(BUZZER_PIN, 1200, 40); delay(45);
         noTone(BUZZER_PIN);
       } else if (tapCounter == 1) {
         if (currentPage == 7) {
-          startRpsGame(); // Новый бросок в игре по тапу!
+          startRpsGame();
         } else {
           playTapSound();
           if (currentPage == 3) currentPage = 1;
           else if (currentPage == 4) currentPage = 2;
-          else if (currentPage == 0) currentPage = 6; // Глаза -> Мысли ИИ
-          else if (currentPage == 6) currentPage = 1; // Мысли ИИ -> Часы
-          else if (currentPage == 1) currentPage = 2; // Часы -> Погода
-          else if (currentPage == 2) currentPage = 5; // Погода -> Снегопад
+          else if (currentPage == 0) currentPage = 6;
+          else if (currentPage == 6) currentPage = 1;
+          else if (currentPage == 1) currentPage = 2;
+          else if (currentPage == 2) currentPage = 5;
           else currentPage = 0;
         }
       }
@@ -526,11 +479,11 @@ void handleTouch() {
   }
 }
 
-
 void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
-  String url = "http://api.openweathermap.org/data/2.5/weather?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
+  String host = "http://openweathermap.org";
+  String url = host + "weather?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
   http.begin(url);
   if (http.GET() == 200) {
     String payload = http.getString();
@@ -546,7 +499,8 @@ void getWeatherAndForecast() {
     }
   }
   http.end();
-  url = "http://api.openweathermap.org/data/2.5/forecast?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
+
+  url = host + "forecast?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
   http.begin(url);
   if (http.GET() == 200) {
     String payload = http.getString();
@@ -568,7 +522,6 @@ void getWeatherAndForecast() {
   }
   http.end();
 }
-
 // ==================================================
 // 4. DRAWING & ANIMATION
 // ==================================================
@@ -580,35 +533,29 @@ void drawEyelidMask(float x, float y, float w, float h, int mood, bool isLeft) {
   int ih = (int)h;
   display.setTextColor(SSD1306_BLACK);
 
-  // ANGRY: Sharp slanted cut
   if (mood == MOOD_ANGRY) {
     if (isLeft)
       for (int i = 0; i < 16; i++) display.drawLine(ix, iy + i, ix + iw, iy - 6 + i, SSD1306_BLACK);
     else
       for (int i = 0; i < 16; i++) display.drawLine(ix, iy - 6 + i, ix + iw, iy + i, SSD1306_BLACK);
   }
-  // SAD: Inverse slanted cut
   else if (mood == MOOD_SAD) {
     if (isLeft)
       for (int i = 0; i < 16; i++) display.drawLine(ix, iy - 6 + i, ix + iw, iy + i, SSD1306_BLACK);
     else
       for (int i = 0; i < 16; i++) display.drawLine(ix, iy + i, ix + iw, iy - 6 + i, SSD1306_BLACK);
   }
-  // HAPPY/LOVE: Cheek push up
   else if (mood == MOOD_HAPPY || mood == MOOD_LOVE || mood == MOOD_EXCITED) {
     display.fillRect(ix, iy + ih - 12, iw, 14, SSD1306_BLACK);
-    display.fillCircle(ix + iw / 2, iy + ih + 6, iw / 1.3, SSD1306_BLACK);  // Round cut
+    display.fillCircle(ix + iw / 2, iy + ih + 6, iw / 1.3, SSD1306_BLACK);
   }
-  // SLEEPY: Heavy lids
   else if (mood == MOOD_SLEEPY) {
     display.fillRect(ix, iy, iw, ih / 2 + 2, SSD1306_BLACK);
   }
-  // SUSPICIOUS: One eye squint, one open
   else if (mood == MOOD_SUSPICIOUS) {
     if (isLeft) display.fillRect(ix, iy, iw, ih / 2 - 2, SSD1306_BLACK);
     else display.fillRect(ix, iy + ih - 8, iw, 8, SSD1306_BLACK);
   }
-  // DEVIL: Хитрая ухмылка (острые брови + приподнятые щеки)
   else if (mood == MOOD_DEVIL) {
     if (isLeft)
       for (int i = 0; i < 14; i++) display.drawLine(ix, iy + i, ix + iw, iy - 6 + i, SSD1306_BLACK);
@@ -618,32 +565,25 @@ void drawEyelidMask(float x, float y, float w, float h, int mood, bool isLeft) {
   }
 }
 
-
 void drawUltraProEye(Eye& e, bool isLeft) {
   int ix = (int)e.x;
   int iy = (int)e.y;
   int iw = (int)e.w;
   int ih = (int)e.h;
 
-  // 1. Draw Sclera (White base)
   int r = 8;
   if (iw < 20) r = 3;
   display.fillRoundRect(ix, iy, iw, ih, r, SSD1306_WHITE);
 
-  // 2. Draw Pupil (Black inner eye) - Constrained to be inside
-  // Calculate center of eye
   int cx = ix + iw / 2;
   int cy = iy + ih / 2;
 
-  // Pupil size is proportional to eye size
   int pw = iw / 2.2;
   int ph = ih / 2.2;
 
-  // Apply pupil offset (Gaze)
   int px = cx + (int)e.pupilX - (pw / 2);
   int py = cy + (int)e.pupilY - (ph / 2);
 
-  // Clamp pupil to ensure it doesn't leave the eye completely
   if (px < ix) px = ix;
   if (px + pw > ix + iw) px = ix + iw - pw;
   if (py < iy) py = iy;
@@ -651,21 +591,17 @@ void drawUltraProEye(Eye& e, bool isLeft) {
 
   display.fillRoundRect(px, py, pw, ph, r / 2, SSD1306_BLACK);
 
-  // 3. Draw Specular Highlight (The "Glint" of life)
-  // A tiny white dot in the top-right of the pupil
   if (iw > 15 && ih > 15) {
     display.fillCircle(px + pw - 4, py + 4, 2, SSD1306_WHITE);
   }
 
-  // 4. Apply Eyelid Masks (Expressions)
   drawEyelidMask(e.x, e.y, e.w, e.h, currentMood, isLeft);
 }
 
 void updatePhysicsAndMood() {
   unsigned long now = millis();
-  breathVal = sin(now / 800.0) * 1.5;  // Breathing effect
+  breathVal = sin(now / 800.0) * 1.5;
 
-  // --- BLINK LOGIC ---
   if (now > leftEye.nextBlinkTime) {
     leftEye.blinking = true;
     leftEye.lastBlink = now;
@@ -674,130 +610,82 @@ void updatePhysicsAndMood() {
   }
   if (leftEye.blinking) {
     leftEye.targetH = 2;
-    rightEye.targetH = 2;  // Close
+    rightEye.targetH = 2;
     if (now - leftEye.lastBlink > 120) {
       leftEye.blinking = false;
       rightEye.blinking = false;
     }
   }
 
-  // --- SACCADE (Gaze) LOGIC ---
   if (!leftEye.blinking && now - lastSaccade > saccadeInterval) {
     lastSaccade = now;
     saccadeInterval = random(500, 3000);
 
-    // Pick direction
     int dir = random(0, 10);
     float lx = 0, ly = 0;
 
-    if (dir < 4) {
-      lx = 0;
-      ly = 0;
-    }  // Center
-    else if (dir == 4) {
-      lx = -6;
-      ly = -4;
-    }  // TL
-    else if (dir == 5) {
-      lx = 6;
-      ly = -4;
-    }  // TR
-    else if (dir == 6) {
-      lx = -6;
-      ly = 4;
-    }  // BL
-    else if (dir == 7) {
-      lx = 6;
-      ly = 4;
-    }  // BR
-    else if (dir == 8) {
-      lx = 8;
-      ly = 0;
-    }  // R
-    else if (dir == 9) {
-      lx = -8;
-      ly = 0;
-    }  // L
+    if (dir < 4) { lx = 0; ly = 0; }
+    else if (dir == 4) { lx = -6; ly = -4; }
+    else if (dir == 5) { lx = 6; ly = -4; }
+    else if (dir == 6) { lx = -6; ly = 4; }
+    else if (dir == 7) { lx = 6; ly = 4; }
+    else if (dir == 8) { lx = 8; ly = 0; }
+    else if (dir == 9) { lx = -8; ly = 0; }
 
-    // Move pupil target relative to center
     leftEye.targetPupilX = lx;
     leftEye.targetPupilY = ly;
     rightEye.targetPupilX = lx;
     rightEye.targetPupilY = ly;
 
-    // Move eye container slightly (Head follow)
     leftEye.targetX = 18 + (lx * 0.3);
     leftEye.targetY = 14 + (ly * 0.3);
     rightEye.targetX = 74 + (lx * 0.3);
     rightEye.targetY = 14 + (ly * 0.3);
   }
 
-  // --- MOOD SHAPES (Overrides targets) ---
   if (!leftEye.blinking) {
     float baseW = 36;
-    float baseH = 36;
-
-    // Breathing effect applied to height
-    baseH += breathVal;
+    float baseH = 36 + breathVal;
 
     switch (currentMood) {
       case MOOD_NORMAL:
-        leftEye.targetW = baseW;
-        leftEye.targetH = baseH;
-        rightEye.targetW = baseW;
-        rightEye.targetH = baseH;
+        leftEye.targetW = baseW; leftEye.targetH = baseH;
+        rightEye.targetW = baseW; rightEye.targetH = baseH;
         break;
       case MOOD_HAPPY:
       case MOOD_LOVE:
       case MOOD_EXCITED:
-        leftEye.targetW = 40;
-        leftEye.targetH = 32;
-        rightEye.targetW = 40;
-        rightEye.targetH = 32;
+        leftEye.targetW = 40; leftEye.targetH = 32;
+        rightEye.targetW = 40; rightEye.targetH = 32;
         break;
       case MOOD_SURPRISED:
-        leftEye.targetW = 30;
-        leftEye.targetH = 45;
-        rightEye.targetW = 30;
-        rightEye.targetH = 45;
-        // Jitter pupil
+        leftEye.targetW = 30; leftEye.targetH = 45;
+        rightEye.targetW = 30; rightEye.targetH = 45;
         leftEye.targetPupilX += random(-1, 2);
         break;
       case MOOD_SLEEPY:
-        leftEye.targetW = 38;
-        leftEye.targetH = 30;
-        rightEye.targetW = 38;
-        rightEye.targetH = 30;
+        leftEye.targetW = 38; leftEye.targetH = 30;
+        rightEye.targetW = 38; rightEye.targetH = 30;
         break;
       case MOOD_ANGRY:
-        leftEye.targetW = 34;
-        leftEye.targetH = 32;
-        rightEye.targetW = 34;
-        rightEye.targetH = 32;
+        leftEye.targetW = 34; leftEye.targetH = 32;
+        rightEye.targetW = 34; rightEye.targetH = 32;
         break;
       case MOOD_SAD:
-        leftEye.targetW = 34;
-        leftEye.targetH = 40;
-        rightEye.targetW = 34;
-        rightEye.targetH = 40;
+        leftEye.targetW = 34; leftEye.targetH = 40;
+        rightEye.targetW = 34; rightEye.targetH = 40;
         break;
       case MOOD_SUSPICIOUS:
-        leftEye.targetW = 36;
-        leftEye.targetH = 20;  // Left Squint
-        rightEye.targetW = 36;
-        rightEye.targetH = 42;  // Right Wide
+        leftEye.targetW = 36; leftEye.targetH = 20;
+        rightEye.targetW = 36; rightEye.targetH = 42;
         break;
       case MOOD_DEVIL:
-        leftEye.targetW = 36;
-        leftEye.targetH = 34;
-        rightEye.targetW = 36;
-        rightEye.targetH = 34;
+        leftEye.targetW = 36; leftEye.targetH = 34;
+        rightEye.targetW = 36; rightEye.targetH = 34;
         break;
       case MOOD_CONFUSED:
-        leftEye.targetW = 42;  // Один глаз большой
-        leftEye.targetH = 42;
-        rightEye.targetW = 24; // Второй маленький
-        rightEye.targetH = 24;
+        leftEye.targetW = 42; leftEye.targetH = 42;
+        rightEye.targetW = 24; rightEye.targetH = 24;
         break;
     }
   }
@@ -805,12 +693,9 @@ void updatePhysicsAndMood() {
   leftEye.update();
   rightEye.update();
 }
-
-
 void drawEmoPage() {
   updatePhysicsAndMood();
 
-  // Отрисовка иконок в зависимости от эмоции
   if (currentMood == MOOD_LOVE) {
     display.drawBitmap(56, 0, bmp_heart, 16, 16, SSD1306_WHITE);
   } else if (currentMood == MOOD_SLEEPY) {
@@ -859,6 +744,7 @@ void drawForecastPage() {
     display.fillCircle(centerX + (w / 2) + 1, 52, 2, SSD1306_WHITE);
   }
 }
+
 void drawClock() {
   struct tm t;
   if (!getLocalTime(&t)) {
@@ -890,6 +776,7 @@ void drawClock() {
   display.setCursor((SCREEN_WIDTH - w) / 2, 62);
   display.print(dateStr);
 }
+
 #define NUM_FLAKES 25
 float flakeX[NUM_FLAKES];
 float flakeY[NUM_FLAKES];
@@ -935,8 +822,7 @@ void drawScreensaverPage() {
     display.setCursor(41, 38);
     display.print(timeStr);
   }
-} // <-- Исправлена пропущенная закрывающая скобка!
-
+}
 void drawWeatherCard() {
   if (WiFi.status() != WL_CONNECTED) {
     display.setFont(NULL);
@@ -1034,13 +920,13 @@ void playBootAnimation() {
   }
 
   display.setFont(&FreeSansBold9pt7b);
-  String bootText = "DESKBUDDY"; // Текст заставки при включении
+  String bootText = "DESKBUDDY";
 
   int16_t x1, y1;
   uint16_t w, h;
   display.getTextBounds(bootText, 0, 0, &x1, &y1, &w, &h);
 
-    display.clearDisplay();
+  display.clearDisplay();
   display.setCursor((SCREEN_WIDTH - w) / 2, 36);
   display.print(bootText);
   display.display();
@@ -1063,7 +949,7 @@ void fetchAiThought() {
       String text = http.getString();
       text.trim();
       text.replace("\n", " ");
-      text.replace("\r", "");
+      text.replace("\(\r\)", "");
       if (text.length() > 0 && text.length() < 170) {
         aiThought = text;
         currentMood = MOOD_EXCITED;
@@ -1084,7 +970,6 @@ void drawRpsPage() {
   display.cp437(true);
   unsigned long now = millis();
 
-  // Шапка экрана
   display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
   display.setFont(NULL);
   display.setTextColor(SSD1306_BLACK);
@@ -1094,12 +979,10 @@ void drawRpsPage() {
 
   int displayItem = rpsChoice;
 
-  // Анимация "рулетки" в течение 1.2 секунды
   if (rpsSpinning) {
     unsigned long elapsed = now - rpsSpinStart;
     if (elapsed < 1200) {
       displayItem = (elapsed / 120) % 3;
-      // Короткий звук тика при смене картинки
       static int lastTick = -1;
       if (displayItem != lastTick) {
         lastTick = displayItem;
@@ -1107,11 +990,10 @@ void drawRpsPage() {
       }
     } else {
       rpsSpinning = false;
-      playHappySound(); // Финальный сигнал выбора
+      playHappySound();
     }
   }
 
-  // Рисуем иконку по центру
   const unsigned char* bmp = bmp_rock;
   String label = "КАМЕНЬ";
   if (displayItem == 1) { bmp = bmp_scissors; label = "НОЖНИЦЫ"; }
@@ -1119,7 +1001,6 @@ void drawRpsPage() {
 
   display.drawBitmap(52, 18, bmp, 24, 24, SSD1306_WHITE);
 
-  // Подпись результата и подсказка
   display.setCursor(40, 46);
   display.print(utf8rus(rpsSpinning ? "Думаю..." : label));
 
@@ -1128,23 +1009,42 @@ void drawRpsPage() {
 }
 
 void drawAiThoughtPage() {
-  display.cp437(true); // Включаем поддержку кириллицы
+  display.cp437(true);
 
-  // Облачко мысли
   display.drawRoundRect(2, 2, 124, 52, 8, SSD1306_WHITE);
   display.fillCircle(24, 57, 3, SSD1306_WHITE);
   display.fillCircle(16, 61, 2, SSD1306_WHITE);
 
-  // Заголовок
   display.setFont(NULL);
   display.setTextColor(SSD1306_WHITE);
   display.setCursor(10, 6);
   display.print(utf8rus("МЫСЛИ РОБОТА:"));
   display.drawLine(8, 15, 118, 15, SSD1306_WHITE);
 
-  // Текст мысли
-  display.setCursor(8, 20);
-  display.print(utf8rus(aiThought));
+  // Аккуратный перенос по словам (до 18 символов на строку, макс. 3 строки)
+  String rusText = utf8rus(aiThought);
+  int line = 0;
+  int startIdx = 0;
+  int maxChars = 18;
+
+  while (startIdx < rusText.length() && line < 3) {
+    int endIdx = startIdx + maxChars;
+    if (endIdx >= rusText.length()) {
+      endIdx = rusText.length();
+    } else {
+      int spaceIdx = rusText.lastIndexOf(' ', endIdx);
+      if (spaceIdx > startIdx) {
+        endIdx = spaceIdx;
+      }
+    }
+    String sub = rusText.substring(startIdx, endIdx);
+    sub.trim();
+    display.setCursor(8, 19 + line * 10);
+    display.print(sub);
+    startIdx = endIdx;
+    while (startIdx < rusText.length() && rusText[startIdx] == ' ') startIdx++;
+    line++;
+  }
 }
 
 void setup() {
@@ -1157,7 +1057,6 @@ void setup() {
 
   loadConfig();
 
-  // Если сеть ещё не выбрана — сразу запускаем портал настройки (без кнопки)
   if (wifiSsid.isEmpty()) {
     startConfigPortal();
     return;
@@ -1175,15 +1074,12 @@ void setup() {
   display.display();
 
   WiFi.mode(WIFI_STA);
-  WiFi.setTxPower(WIFI_POWER_8_5dBm); // Обязательно для ESP32-C3!
-
   WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
   unsigned long wifiStart = millis();
   while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 15000)) {
     delay(200);
   }
 
-  // Если выбранный Wi-Fi недоступен — автоматически открываем портал для выбора другого
   if (WiFi.status() != WL_CONNECTED) {
     startConfigPortal();
     return;
@@ -1199,14 +1095,13 @@ void setup() {
   lastPageSwitch = millis();
 }
 
- 
 void loop() {
   if (inConfigMode) {
     configServer.handleClient();
     return;
   }
   unsigned long now = millis();
-  handleTouch(); // Если кнопка тач не подключена, закомментируйте эту строку (// handleTouch();)
+  handleTouch();
   
   // 1. ОЗВУЧКА КАЖДОГО ЧАСА (только днём с 08:00 до 22:00)
   struct tm t;
@@ -1246,7 +1141,7 @@ void loop() {
     lastAiUpdate = now;
   }
 
-    // 5. АВТОМАТИЧЕСКАЯ СМЕНА СТРАНИЦ (Глаза -> Мысль ИИ -> Часы -> Погода -> Снегопад)
+  // 5. АВТОМАТИЧЕСКАЯ СМЕНА СТРАНИЦ
   if ((currentPage <= 2 || currentPage == 5 || currentPage == 6) && now - lastPageSwitch > PAGE_INTERVAL) {
     if (currentPage == 0) currentPage = 6;
     else if (currentPage == 6) currentPage = 1;
@@ -1259,7 +1154,7 @@ void loop() {
   }
 
   display.clearDisplay();
-    switch (currentPage) {
+  switch (currentPage) {
     case 0: drawEmoPage(); break;
     case 1: drawClock(); break;
     case 2: drawWeatherCard(); break;
@@ -1267,7 +1162,7 @@ void loop() {
     case 4: drawForecastPage(); break;
     case 5: drawScreensaverPage(); break;
     case 6: drawAiThoughtPage(); break;
-    case 7: drawRpsPage(); break; // <-- ДОБАВИТЬ
+    case 7: drawRpsPage(); break;
   }
   display.display();
 }
