@@ -482,7 +482,7 @@ void handleTouch() {
 void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
-String host = "http://openweathermap.org";
+  String host = "http://openweathermap.org";
 
 
   String url = host + "weather?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
@@ -957,7 +957,7 @@ void fetchAiThought() {
       String text = http.getString();
       text.trim();
       text.replace("\n", " ");
-      text.replace("\r", "");).
+      text.replace("\r", "");
       if (text.length() > 0 && text.length() < 170) {
         aiThought = text;
         currentMood = MOOD_EXCITED;
