@@ -1,9 +1,5 @@
 // ==================================================
-<<<<<<< HEAD
-// EDISON SCIENCE CORNER - ESCLABS (CLEAN & FIXED)
-=======
-// EDISON SCIENCE CORNER  - ESCLABS (FIXED)
->>>>>>> 1abfc608a5fda965d0ab0d415f65fddfd774b229
+// EDISON SCIENCE CORNER - ESCLABS (FIXED)
 // ==================================================
 
 #include <WiFi.h>
@@ -215,7 +211,6 @@ String tzString;
 // 2. ULTRA PRO PHYSICS ENGINE
 // ==================================================
 struct Eye {
-<<<<<<< HEAD
   float x, y;
   float w, h;
   float targetX, targetY, targetW, targetH;
@@ -629,6 +624,7 @@ void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
   String host = "http://openweathermap.org";
+
   String url = host + "weather?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
   http.begin(url);
   if (http.GET() == 200) {
