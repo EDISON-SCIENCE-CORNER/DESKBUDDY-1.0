@@ -196,7 +196,6 @@ unsigned long lastWeatherUpdate = 0;
 float temperature = 0.0;
 float feelsLike = 0.0;
 int humidity = 0;
-Use code with caution.
 String weatherMain = "Loading";
 String weatherDesc = "Wait...";
 struct ForecastDay {
@@ -278,7 +277,7 @@ float breathVal = 0;
 Preferences prefs;
 WebServer configServer(80);
 bool inConfigMode = false;
-void loadConfig()  
+void loadConfig() { 
   prefs.begin("deskbuddy", true);
   wifiSsid    = prefs.getString("ssid", "");
   wifiPass    = prefs.getString("pass", "");
@@ -512,7 +511,8 @@ void handleTouch() {
 void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
   HTTPClient http;
-  String host = "http://openweathermap.org";
+String host = "http://openweathermap.org";
+
 
   String url = host + "weather?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
   http.begin(url);
@@ -1210,63 +1210,3 @@ void loop() {
 
 
 }
-unsigned long now = millis();
-handleTouch();
-// 1. ОЗВУЧКА КАЖДОГО ЧАСА (только днём с 08:00 до 22:00)
-struct tm t;
-if (getLocalTime(&t)) {
-if (t.tm_min == 0 && t.tm_sec == 0 && t.tm_hour != lastChimeHour) {
-lastChimeHour = t.tm_hour;
-if (t.tm_hour >= 8 && t.tm_hour <= 22) {
-tone(BUZZER_PIN, 1200, 50); delay(80);
-tone(BUZZER_PIN, 1600, 80); delay(90);
-noTone(BUZZER_PIN);
-}
-}
-}
-// 2. СЛУЧАЙНАЯ СМЕНА ЭМОЦИЙ В ПОКОЕ (каждые 90 секунд)
-if (now - lastRandomMood > 90000) {
-lastRandomMood = now;
-currentMood = random(0, 11);
-lastSaccade = 0;
-if (currentPage == 0) {
-if (currentMood == MOOD_HAPPY || currentMood == MOOD_LOVE || currentMood == MOOD_EXCITED) playHappySound();
-else if (currentMood == MOOD_CONFUSED || currentMood == MOOD_SURPRISED) playSurprisedSound();
-else playTapSound();
-}
-}
-// 3. ОБНОВЛЕНИЕ ПОГОДЫ (каждые 10 минут)
-if (now - lastWeatherUpdate > 600000) {
-getWeatherAndForecast();
-lastWeatherUpdate = now;
-}
-// 4. ОБНОВЛЕНИЕ МЫСЛИ ИИ (каждые 15 минут)
-if (now - lastAiUpdate > 900000) {
-fetchAiThought();
-lastAiUpdate = now;
-}
-// 5. АВТОМАТИЧЕСКАЯ СМЕНА СТРАНИЦ
-if ((currentPage <= 2 || currentPage == 5 || currentPage == 6) && now - lastPageSwitch > PAGE_INTERVAL) {
-if (currentPage == 0) currentPage = 6;
-else if (currentPage == 6) currentPage = 1;
-else if (currentPage == 1) currentPage = 2;
-else if (currentPage == 2) currentPage = 5;
-else currentPage = 0;
-lastPageSwitch = now;
-lastSaccade = 0;
-}
-display.clearDisplay();
-switch (currentPage) {
-case 0: drawEmoPage(); break;
-case 1: drawClock(); break;
-case 2: drawWeatherCard(); break;
-case 3: drawWorldClock(); break;
-case 4: drawForecastPage(); break;
-case 5: drawScreensaverPage(); break;
-case 6: drawAiThoughtPage(); break;
-case 7: drawRpsPage(); break;
-}
-display.display();
-}
-
----
