@@ -550,7 +550,7 @@ void getWeatherAndForecast() {
 
   
 
-}
+
 // 
 // 4. DRAWING & ANIMATION
 // 
