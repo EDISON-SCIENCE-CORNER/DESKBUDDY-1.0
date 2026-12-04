@@ -1,17 +1,7 @@
 #include <WiFi.h>
+#include <WebServer.h>
 #include <Preferences.h>
-#include <HTTPClient.h>
-#include <WiFiClientSecure.h>
-#include <Arduino_JSON.h>
-#include <Wire.h>
-#include <Adafruit_GFX.h>
-#include <Adafruit_SSD1306.h>
-#include <U8g2_for_Adafruit_GFX.h>
-#include "time.h"
-#include <math.h>
-#include <Fonts/FreeSansBold18pt7b.h>
-#include <Fonts/FreeSansBold9pt7b.h>
-#include <Fonts/FreeSans9pt7b.h>
+
 
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
