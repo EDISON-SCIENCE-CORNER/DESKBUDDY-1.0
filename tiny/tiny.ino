@@ -508,10 +508,11 @@ void getWeatherAndForecast() {
   // Координаты Магнитогорска (53.42, 58.97). Ключ API не требуется!
   String lat = "53.42";
   String lon = "58.97";
-  String url = String("https://") + "://open-meteo.com" + lat +
+   String url = String("https://") + "api." + "open-meteo.com" + "/v1/forecast?latitude=" + lat +
                "&longitude=" + lon +
                "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code" +
                "&daily=weather_code,temperature_2m_max&timezone=auto&forecast_days=4";
+
 
   if (http.begin(client, url)) {
     if (http.GET() == 200) {
@@ -547,27 +548,7 @@ void getWeatherAndForecast() {
 }
 
 
-  url = host + "forecast?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
-  http.begin(url);
-  if (http.GET() == 200) {
-    String payload = http.getString();
-    JSONVar fo = JSON.parse(payload);
-    if (JSON.typeof(fo) != "undefined") {
-      struct tm t;
-      getLocalTime(&t);
-      int today = t.tm_wday;
-      const char* days[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
-      int indices[3] = { 7, 15, 23 };
-      for (int i = 0; i < 3; i++) {
-        int idx = indices[i];
-        fcast[i].temp = (int)double(fo["list"][idx]["main"]["temp"]);
-        fcast[i].iconType = (const char*)fo["list"][idx]["weather"][0]["main"];
-        int nextDayIndex = (today + i + 1) % 7;
-        fcast[i].dayName = days[nextDayIndex];
-      }
-    }
-  }
-  http.end();
+  
 
 }
 // 
