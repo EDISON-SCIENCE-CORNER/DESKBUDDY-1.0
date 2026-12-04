@@ -1179,7 +1179,7 @@ void setup() {
     startConfigPortal();
     return;
   }
-
+  configTime(0, 0, ntpServer);
   setenv("TZ", tzString.c_str(), 1);
   tzset();
   getWeatherAndForecast();
