@@ -7,7 +7,10 @@
 #include <Wire.h>
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
+<<<<<<< HEAD:tiny/tinyemo
 #include <U8g2_for_Adafruit_GFX.h>
+=======
+>>>>>>> d7edeaaa129ba79962653ae212ea33cfdd2ba9f3:tiny/tinyemoold.ino
 #include "time.h"
 #include <math.h>
 #include <Fonts/FreeSansBold18pt7b.h>
@@ -22,7 +25,6 @@
 #define BUZZER_PIN 4
 
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
-U8G2_FOR_ADAFRUIT_GFX u8g2_for_adafruit_gfx;
 
 String aiThought = "Думаю над шуткой...";
 unsigned long lastAiUpdate = 0;
@@ -643,12 +645,19 @@ void startRpsGame() {
 }
 
 void drawRpsPage() {
+  display.cp437(true);
   unsigned long now = millis();
   display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
+<<<<<<< HEAD:tiny/tinyemo
   u8g2_for_adafruit_gfx.setFontMode(1);
   u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_BLACK);
   u8g2_for_adafruit_gfx.setCursor(18, 11);
   u8g2_for_adafruit_gfx.print("КАМЕНЬ-НОЖНИЦЫ");
+=======
+  display.setFont(NULL); display.setTextColor(SSD1306_BLACK);
+  display.setCursor(16, 3); display.print(utf8rus("КАМЕНЬ-НОЖНИЦЫ"));
+  display.setTextColor(SSD1306_WHITE);
+>>>>>>> d7edeaaa129ba79962653ae212ea33cfdd2ba9f3:tiny/tinyemoold.ino
 
   int displayItem = rpsChoice;
   if (rpsSpinning) {
@@ -662,25 +671,29 @@ void drawRpsPage() {
   const unsigned char* bmp = (displayItem == 1) ? bmp_scissors : (displayItem == 2 ? bmp_paper : bmp_rock);
   String label = (displayItem == 1) ? "НОЖНИЦЫ" : (displayItem == 2 ? "БУМАГА" : "КАМЕНЬ");
   display.drawBitmap(52, 18, bmp, 24, 24, SSD1306_WHITE);
+<<<<<<< HEAD:tiny/tinyemo
 
   u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
   u8g2_for_adafruit_gfx.setCursor(40, 52);
   u8g2_for_adafruit_gfx.print(rpsSpinning ? "Думаю..." : label);
   u8g2_for_adafruit_gfx.setCursor(2, 63);
   u8g2_for_adafruit_gfx.print("Тап: ещё | Удерж: выход");
+=======
+  display.setCursor(40, 46); display.print(utf8rus(rpsSpinning ? "Думаю..." : label));
+  display.setCursor(4, 56); display.print(utf8rus("Тап: ещё | Удерж: выход"));
+>>>>>>> d7edeaaa129ba79962653ae212ea33cfdd2ba9f3:tiny/tinyemoold.ino
 }
 
 void drawAiThoughtPage() {
+  display.cp437(true);
   display.drawRoundRect(2, 2, 124, 52, 8, SSD1306_WHITE);
   display.fillCircle(24, 57, 3, SSD1306_WHITE);
   display.fillCircle(16, 61, 2, SSD1306_WHITE);
-
-  u8g2_for_adafruit_gfx.setFontMode(1);
-  u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
-  u8g2_for_adafruit_gfx.setCursor(10, 12);
-  u8g2_for_adafruit_gfx.print("МЫСЛИ РОБОТА:");
+  display.setFont(NULL); display.setTextColor(SSD1306_WHITE);
+  display.setCursor(10, 6); display.print(utf8rus("МЫСЛИ РОБОТА:"));
   display.drawLine(8, 15, 118, 15, SSD1306_WHITE);
 
+<<<<<<< HEAD:tiny/tinyemo
   int line = 0, i = 0, charCount = 0;
   String currentLine = "";
   while (i < aiThought.length() && line < 3) {
@@ -703,6 +716,19 @@ void drawAiThoughtPage() {
       currentLine = ""; charCount = 0; line++;
       while (i < aiThought.length() && aiThought[i] == ' ') i++;
     }
+=======
+  String rusText = utf8rus(aiThought);
+  int line = 0, startIdx = 0, maxChars = 18;
+  while (startIdx < rusText.length() && line < 3) {
+    int endIdx = startIdx + maxChars;
+    if (endIdx >= rusText.length()) endIdx = rusText.length();
+    else { int spaceIdx = rusText.lastIndexOf(' ', endIdx); if (spaceIdx > startIdx) endIdx = spaceIdx; }
+    String sub = rusText.substring(startIdx, endIdx); sub.trim();
+    display.setCursor(8, 19 + line * 10); display.print(sub);
+    startIdx = endIdx;
+    while (startIdx < rusText.length() && rusText[startIdx] == ' ') startIdx++;
+    line++;
+>>>>>>> d7edeaaa129ba79962653ae212ea33cfdd2ba9f3:tiny/tinyemoold.ino
   }
 }
 void handleTouch() {
