@@ -1144,37 +1144,42 @@ void setup() {
   display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
   display.setTextColor(SSD1306_WHITE);
 
-  loadConfig();
-
-  if (wifiSsid.isEmpty()) {
-    startConfigPortal();
-    return;
-  }
+   loadConfig();
 
   leftEye.init(18, 14, 36, 36);
   rightEye.init(74, 14, 36, 36);
-
   playBootAnimation();
 
-  display.clearDisplay();
-  display.setFont(NULL);
-  display.setCursor(40, 30);
-  display.print("connecting");
-  display.display();
+  bool connected = false;
 
-  WiFi.mode(WIFI_STA);
-  WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
-  unsigned long wifiStart = millis();
-  while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 15000)) {
-    delay(200);
+  // 1. Сначала пробуем подключиться к сохранённому Wi-Fi (если он задан)
+  if (!wifiSsid.isEmpty()) {
+    display.clearDisplay();
+    display.setFont(NULL);
+    display.setCursor(30, 30);
+    display.print("Connecting...");
+    display.display();
+
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
+    unsigned long wifiStart = millis();
+    while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 12000)) {
+      delay(200);
+    }
+    connected = (WiFi.status() == WL_CONNECTED);
   }
 
-  if (WiFi.status() != WL_CONNECTED) {
+  // 2. Если сохранённого Wi-Fi нет или он не ответил — ищем любой открытый Wi-Fi
+  if (!connected) {
+    connected = connectToBestOpenWiFi();
+  }
+
+  // 3. Если вообще никуда не удалось подключиться — запускаем точку настройки
+  if (!connected) {
     startConfigPortal();
     return;
   }
 
-  configTime(0, 0, ntpServer);
   setenv("TZ", tzString.c_str(), 1);
   tzset();
   getWeatherAndForecast();
