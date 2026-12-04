@@ -1087,6 +1087,75 @@ void setup() {
   fetchAiThought();
   lastAiUpdate = lastWeatherUpdate = lastPageSwitch = lastUserInteraction = millis();
 }
+// --- ИИ-ХУДОЖНИК: ГЕНЕРАЦИЯ ПИКСЕЛЬНЫХ КОТИКОВ ---
+uint8_t aiCatGrid[16][32];
+bool hasAiCat = false;
+
+void fetchAiCatArt() {
+  bool ok = false;
+  if (WiFi.status() == WL_CONNECTED) {
+    WiFiClientSecure client;
+    client.setInsecure();
+    HTTPClient http;
+    http.setTimeout(8000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+
+    String prompt = "Draw a unique cute pixel-art cat (with ears, eyes, whiskers, or a pose/hat/bow) "
+                    "on a 32x16 grid using ONLY '#' for white pixels and '.' for black pixels. "
+                    "Output strictly 16 lines of 32 characters. No text, no markdown, no spaces.";
+
+    String url = "https://pollinations.ai" + urlEncode(prompt) + "?model=openai&seed=" + String(random(1, 999999));
+
+    if (http.begin(client, url)) {
+      if (http.GET() == 200) {
+        String body = http.getString();
+        int row = 0, col = 0;
+        memset(aiCatGrid, 0, sizeof(aiCatGrid));
+
+        for (size_t i = 0; i < body.length() && row < 16; i++) {
+          char c = body[i];
+          if (c == '#' || c == '1' || c == '@' || c == '*') {
+            if (col < 32) aiCatGrid[row][col++] = 1;
+          } else if (c == '.' || c == '0' || c == '-' || c == '_') {
+            if (col < 32) aiCatGrid[row][col++] = 0;
+          } else if (c == '\n') {
+            if (col > 8) { row++; col = 0; }
+          }
+        }
+        if (row >= 12) ok = true;
+      }
+      http.end();
+    }
+  }
+
+  // Запасной милый котик, если ИИ временно недоступен
+  if (!ok) {
+    const char* fallbackCat[16] = {
+      "................................",
+      "......##................##......",
+      ".....####..............####.....",
+      ".....######..........######.....",
+      ".....######################.....",
+      "....########################....",
+      "....####..############..####....",
+      "....####..############..####....",
+      "....########################....",
+      "..######......####......######..",
+      "....########..####..########....",
+      "..##########..####..##########..",
+      ".....########......########.....",
+      "......####################......",
+      "........################........",
+      "................................"
+    };
+    for (int y = 0; y < 16; y++)
+      for (int x = 0; x < 32; x++)
+        aiCatGrid[y][x] = (fallbackCat[y][x] == '#') ? 1 : 0;
+  }
+
+  hasAiCat = true;
+  playHappySound();
+}
 
 void loop() {
   if (inConfigMode) { configServer.handleClient(); return; }
