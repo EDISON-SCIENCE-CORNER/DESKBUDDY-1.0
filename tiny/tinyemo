@@ -8,7 +8,6 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <U8g2_for_Adafruit_GFX.h>
-
 #include "time.h"
 #include <math.h>
 #include <Fonts/FreeSansBold18pt7b.h>
@@ -31,33 +30,6 @@ unsigned long lastAiUpdate = 0;
 struct Eye;
 void drawUltraProEye(Eye& e, bool isLeft);
 void startRpsGame();
-
-String utf8rus(String source) {
-  int i = 0, k = source.length();
-  String target;
-  unsigned char n;
-  char m[2] = { '0', '\0' };
-  while (i < k) {
-    n = source[i++];
-    if (n >= 0xC0) {
-      switch (n) {
-        case 0xD0:
-          n = source[i++];
-          if (n == 0x81) { n = 0xA8; break; }
-          if (n >= 0x90 && n <= 0xBF) n = n + 0x30;
-          break;
-        case 0xD1:
-          n = source[i++];
-          if (n == 0x91) { n = 0xB8; break; }
-          if (n >= 0x80 && n <= 0x8F) n = n + 0x70;
-          break;
-      }
-    }
-    m[0] = n;
-    target += String(m);
-  }
-  return target;
-}
 const unsigned char bmp_rock[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7e, 0x00, 0x03, 0xff, 0xc0, 0x07, 0xff, 0xe0, 0x0f,
   0xff, 0xf0, 0x1f, 0xff, 0xf8, 0x3f, 0xff, 0xfc, 0x3f, 0xff, 0xfc, 0x7f, 0xff, 0xfe, 0x7f, 0xff,
@@ -673,7 +645,6 @@ void startRpsGame() {
 void drawRpsPage() {
   unsigned long now = millis();
   display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
-
   u8g2_for_adafruit_gfx.setFontMode(1);
   u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_BLACK);
   u8g2_for_adafruit_gfx.setCursor(18, 11);
@@ -695,7 +666,6 @@ void drawRpsPage() {
   u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
   u8g2_for_adafruit_gfx.setCursor(40, 52);
   u8g2_for_adafruit_gfx.print(rpsSpinning ? "Думаю..." : label);
-
   u8g2_for_adafruit_gfx.setCursor(2, 63);
   u8g2_for_adafruit_gfx.print("Тап: ещё | Удерж: выход");
 }
@@ -711,39 +681,30 @@ void drawAiThoughtPage() {
   u8g2_for_adafruit_gfx.print("МЫСЛИ РОБОТА:");
   display.drawLine(8, 15, 118, 15, SSD1306_WHITE);
 
-  // Перенос по словам для UTF-8 (кириллица занимает 2 байта на символ)
-  int line = 0;
-  int i = 0;
+  int line = 0, i = 0, charCount = 0;
   String currentLine = "";
-  int charCount = 0;
-
   while (i < aiThought.length() && line < 3) {
     int charLen = ((uint8_t)aiThought[i] >= 0xC0) ? 2 : 1;
-    String ch = aiThought.substring(i, i + charLen);
+    currentLine += aiThought.substring(i, i + charLen);
     i += charLen;
-    currentLine += ch;
     charCount++;
 
     if (charCount >= 18 || i >= aiThought.length()) {
       if (i < aiThought.length() && aiThought[i] != ' ') {
         int lastSpace = currentLine.lastIndexOf(' ');
         if (lastSpace > 0) {
-          int rewindBytes = currentLine.length() - lastSpace;
-          i -= rewindBytes;
+          i -= (currentLine.length() - lastSpace);
           currentLine = currentLine.substring(0, lastSpace);
         }
       }
       currentLine.trim();
       u8g2_for_adafruit_gfx.setCursor(8, 27 + line * 11);
       u8g2_for_adafruit_gfx.print(currentLine);
-      currentLine = "";
-      charCount = 0;
-      line++;
+      currentLine = ""; charCount = 0; line++;
       while (i < aiThought.length() && aiThought[i] == ' ') i++;
     }
   }
 }
-
 void handleTouch() {
   bool currentPinState = digitalRead(TOUCH_PIN);
   unsigned long now = millis();
@@ -812,10 +773,10 @@ void setup() {
   pinMode(BUZZER_PIN, OUTPUT);
   playHappySound();
   display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
-    u8g2_for_adafruit_gfx.begin(display);
-  u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic); // Чёткий русский шрифт
-
   display.setTextColor(SSD1306_WHITE);
+
+  u8g2_for_adafruit_gfx.begin(display);
+  u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
 
   loadConfig();
   leftEye.init(18, 14, 36, 36);
