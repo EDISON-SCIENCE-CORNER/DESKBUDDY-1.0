@@ -1,5 +1,16 @@
 #include <WiFi.h>
-#include <WebServer.h>
+const unsigned char mini_sun[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x10, 0x08, 0x04, 0x20, 0x03, 0xc0, 0x27, 0xe4, 0x07, 0xe0, 0x07, 0xe0, 0x27, 0xe4, 0x03, 0xc0, 0x04, 0x20, 0x10, 0x08, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00 };
+const unsigned char mini_cloud[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x01, 0xc0, 0x07, 0xe0, 0x0f, 0xf0, 0x1f, 0xf8, 0x1f, 0xf8, 0x3f, 0xfc, 0x3f, 0xfc, 0x7f, 0xfe, 0x3f, 0xfe, 0x1f, 0xfc, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char mini_rain[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x01, 0xc0, 0x07, 0xe0, 0x0f, 0xf0, 0x1f, 0xf8, 0x1f, 0xf8, 0x3f, 0xfc, 0x3f, 0xfc, 0x7f, 0xfe, 0x3f, 0xfe, 0x1f, 0xfc, 0x00, 0x00, 0x44, 0x44, 0x22, 0x22, 0x11, 0x11 };
+const unsigned char bmp_tiny_drop[] PROGMEM = { 0x10, 0x38, 0x7c, 0xfe, 0xfe, 0x7c, 0x38, 0x00 };
+const unsigned char bmp_heart[] PROGMEM = { 0x00, 0x00, 0x0c, 0x60, 0x1e, 0xf0, 0x3f, 0xf8, 0x7f, 0xfc, 0x7f, 0xfc, 0x7f, 0xfc, 0x3f, 0xf8, 0x1f, 0xf0, 0x0f, 0xe0, 0x07, 0xc0, 0x03, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char bmp_zzz[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7e, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7c, 0x00, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char bmp_anger[] PROGMEM = { 0x00, 0x00, 0x11, 0x10, 0x2a, 0x90, 0x44, 0x40, 0x80, 0x20, 0x80, 0x20, 0x44, 0x40, 0x2a, 0x90, 0x11, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char bmp_question[] PROGMEM = { 0x00, 0x00, 0x03, 0xc0, 0x07, 0xe0, 0x0c, 0x30, 0x0c, 0x30, 0x00, 0x60, 0x01, 0xc0, 0x01, 0x80, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char bmp_star[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x03, 0xc0, 0x3f, 0xfc, 0x1f, 0xf8, 0x07, 0xe0, 0x0f, 0xf0, 0x0f, 0xf0, 0x1c, 0x38, 0x30, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char bmp_note[] PROGMEM = { 0x00, 0x00, 0x01, 0xf0, 0x01, 0xf8, 0x01, 0x98, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x07, 0x80, 0x0f, 0x80, 0x0f, 0x80, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+const unsigned char bmp_horns[] PROGMEM = { 0x00, 0x00, 0x20, 0x04, 0x30, 0x0c, 0x38, 0x1c, 0x1c, 0x38, 0x1e, 0x78, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+
 #include <Preferences.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
@@ -54,17 +65,6 @@ const unsigned char bmp_paper[] PROGMEM = {
 const unsigned char bmp_clear[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x03, 0xc0, 0x80, 0x00, 0x0f, 0xf0, 0x00, 0x00, 0x3f, 0xfc, 0x00, 0x00, 0x7f, 0xfe, 0x00, 0x00, 0xff, 0xff, 0x00, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x00, 0xff, 0xff, 0x00, 0x3e, 0xff, 0xff, 0x7c, 0x3e, 0xff, 0xff, 0x7c, 0x3e, 0xff, 0xff, 0x7c, 0x00, 0xff, 0xff, 0x00, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x00, 0xff, 0xff, 0x00, 0x00, 0x7f, 0xfe, 0x00, 0x00, 0x3f, 0xfc, 0x00, 0x01, 0x0f, 0xf0, 0x80, 0x00, 0x03, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_clouds[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xe0, 0x00, 0x00, 0x0f, 0xf8, 0x00, 0x00, 0x1f, 0xfc, 0x00, 0x00, 0x3f, 0xfe, 0x00, 0x00, 0x3f, 0xff, 0x00, 0x00, 0x7f, 0xff, 0x80, 0x00, 0xff, 0xff, 0xc0, 0x00, 0xff, 0xff, 0xe0, 0x01, 0xff, 0xff, 0xf0, 0x03, 0xff, 0xff, 0xf8, 0x07, 0xff, 0xff, 0xfc, 0x07, 0xff, 0xff, 0xfc, 0x0f, 0xff, 0xff, 0xfe, 0x0f, 0xff, 0xff, 0xfe, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x0f, 0xff, 0xff, 0xfe, 0x07, 0xff, 0xff, 0xfc, 0x03, 0xff, 0xff, 0xf8, 0x00, 0xff, 0xff, 0xe0, 0x00, 0x3f, 0xff, 0x80, 0x00, 0x0f, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_rain[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xe0, 0x00, 0x00, 0x0f, 0xf8, 0x00, 0x00, 0x1f, 0xfc, 0x00, 0x00, 0x3f, 0xfe, 0x00, 0x00, 0x7f, 0xff, 0x80, 0x00, 0xff, 0xff, 0xc0, 0x01, 0xff, 0xff, 0xf0, 0x03, 0xff, 0xff, 0xf8, 0x07, 0xff, 0xff, 0xfc, 0x0f, 0xff, 0xff, 0xfe, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x0f, 0xff, 0xff, 0xfe, 0x07, 0xff, 0xff, 0xfc, 0x03, 0xff, 0xff, 0xf8, 0x00, 0xff, 0xff, 0xe0, 0x00, 0x3f, 0xff, 0x80, 0x00, 0x0f, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0x0c, 0x00, 0x00, 0x60, 0x0c, 0x00, 0x00, 0xe0, 0x1c, 0x00, 0x00, 0xc0, 0x18, 0x00, 0x03, 0x80, 0x70, 0x00, 0x03, 0x80, 0x70, 0x00, 0x03, 0x00, 0x60, 0x00, 0x02, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char mini_sun[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x10, 0x08, 0x04, 0x20, 0x03, 0xc0, 0x27, 0xe4, 0x07, 0xe0, 0x07, 0xe0, 0x27, 0xe4, 0x03, 0xc0, 0x04, 0x20, 0x10, 0x08, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00 };
-const unsigned char mini_cloud[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x01, 0xc0, 0x07, 0xe0, 0x0f, 0xf0, 0x1f, 0xf8, 0x1f, 0xf8, 0x3f, 0xfc, 0x3f, 0xfc, 0x7f, 0xfe, 0x3f, 0xfe, 0x1f, 0xfc, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char mini_rain[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x01, 0xc0, 0x07, 0xe0, 0x0f, 0xf0, 0x1f, 0xf8, 0x1f, 0xf8, 0x3f, 0xfc, 0x3f, 0xfc, 0x7f, 0xfe, 0x3f, 0xfe, 0x1f, 0xfc, 0x00, 0x00, 0x44, 0x44, 0x22, 0x22, 0x11, 0x11 };
-const unsigned char bmp_tiny_drop[] PROGMEM = { 0x10, 0x38, 0x7c, 0xfe, 0xfe, 0x7c, 0x38, 0x00 };
-const unsigned char bmp_heart[] PROGMEM = { 0x00, 0x00, 0x0c, 0x60, 0x1e, 0xf0, 0x3f, 0xf8, 0x7f, 0xfc, 0x7f, 0xfc, 0x7f, 0xfc, 0x3f, 0xf8, 0x1f, 0xf0, 0x0f, 0xe0, 0x07, 0xc0, 0x03, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char bmp_zzz[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7e, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7c, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char bmp_anger[] PROGMEM = { 0x00, 0x00, 0x11, 0x10, 0x2a, 0x90, 0x44, 0x40, 0x80, 0x20, 0x80, 0x20, 0x44, 0x40, 0x2a, 0x90, 0x11, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char bmp_question[] PROGMEM = { 0x00, 0x00, 0x03, 0xc0, 0x07, 0xe0, 0x0c, 0x30, 0x0c, 0x30, 0x00, 0x60, 0x01, 0xc0, 0x01, 0x80, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char bmp_star[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0x03, 0xc0, 0x3f, 0xfc, 0x1f, 0xf8, 0x07, 0xe0, 0x0f, 0xf0, 0x0f, 0xf0, 0x1c, 0x38, 0x30, 0x0c, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char bmp_note[] PROGMEM = { 0x00, 0x00, 0x01, 0xf0, 0x01, 0xf8, 0x01, 0x98, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x07, 0x80, 0x0f, 0x80, 0x0f, 0x80, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
-const unsigned char bmp_horns[] PROGMEM = { 0x00, 0x00, 0x20, 0x04, 0x30, 0x0c, 0x38, 0x1c, 0x1c, 0x38, 0x1e, 0x78, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 void playNote(int freq, int dur) {
   if (freq > 0) tone(BUZZER_PIN, freq, dur);
   delay(dur * 1.15);
@@ -317,7 +317,6 @@ bool connectToBestOpenWiFi() {
   }
   return false;
 }
-// Запасной банк фиксированных мыслей (срабатывает при отсутствии связи с ИИ)
 const char* offlineThoughts[] = {
   "Батарейка на 100%, душа просит термопасты!",
   "Люди пьют кофе, а я пью чистые 3.3 Вольта.",
@@ -336,6 +335,9 @@ const char* offlineThoughts[] = {
   "Тройной тап сменит мой характер!"
 };
 int offlineThoughtIdx = 0;
+
+uint8_t aiCatGrid[16][32];
+bool hasAiCat = false;
 
 const unsigned char* getBigIcon(String w) {
   if (w == "Clear") return bmp_clear;
@@ -404,33 +406,21 @@ String urlEncode(const String &str) {
   char hex[] = "0123456789ABCDEF";
   for (size_t i = 0; i < str.length(); i++) {
     uint8_t c = (uint8_t)str[i];
-    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') {
-      encoded += (char)c;
-    } else if (c == ' ') {
-      encoded += "%20";
-    } else {
-      encoded += '%';
-      encoded += hex[c >> 4];
-      encoded += hex[c & 0x0F];
-    }
+    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') encoded += (char)c;
+    else if (c == ' ') encoded += "%20";
+    else { encoded += '%'; encoded += hex[c >> 4]; encoded += hex[c & 0x0F]; }
   }
   return encoded;
 }
 
-// Живая генерация ИИ с автоматическим переходом на запасные фразы при отсутствии связи
 void fetchAiThought() {
   bool updatedFromNet = false;
-
   if (WiFi.status() == WL_CONNECTED) {
-    WiFiClientSecure client;
-    client.setInsecure();
-    HTTPClient http;
+    WiFiClientSecure client; client.setInsecure(); HTTPClient http;
     http.setTimeout(7000);
     http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
-    struct tm t;
-    int hour = getLocalTime(&t) ? t.tm_hour : 12;
-
+    struct tm t; int hour = getLocalTime(&t) ? t.tm_hour : 12;
     String role = "весёлый и остроумный";
     if (robotCharacter == CHAR_GRUMPY) role = "ворчливый и саркастичный";
     else if (robotCharacter == CHAR_SLEEPY) role = "очень сонный и ленивый";
@@ -438,38 +428,75 @@ void fetchAiThought() {
 
     String prompt = "Ты " + role + " настольный мини-робот. Сейчас " + String(hour) + " ч., " +
                     "на улице " + String((int)temperature) + " градусов (" + weatherDesc + "). " +
-                    "Придумай одну короткую смешную мысль или шутку на русском языке (строго до 54 символов, без кавычек).";
+                    "Придумай одну короткую смешную мысль на русском (строго до 54 символов, без кавычек).";
 
-    String url = "https://pollinations.ai" + urlEncode(prompt) + "?model=openai&seed=" + String(random(1, 999999));
-
+    String url = String("https://") + "text." + "pollinations.ai/" + urlEncode(prompt) + "?model=openai&seed=" + String(random(1, 999999));
     if (http.begin(client, url)) {
       if (http.GET() == 200) {
-        String text = http.getString();
-        text.trim();
-        text.replace("\n", " ");
-        text.replace("\r", "");
-        text.replace("\"", "");
-        if (text.length() > 2 && text.length() < 150) {
-          aiThought = text;
-          updatedFromNet = true;
-        }
+        String text = http.getString(); text.trim(); text.replace("\n", " "); text.replace("\r", ""); text.replace("\"", "");
+        if (text.length() > 2 && text.length() < 150) { aiThought = text; updatedFromNet = true; }
       }
       http.end();
     }
   }
-
-  // Если Wi-Fi недоступен или сервер ИИ не ответил — берём следующую фразу из запасного банка
-  if (!updatedFromNet) {
-    aiThought = String(offlineThoughts[offlineThoughtIdx]);
-    offlineThoughtIdx = (offlineThoughtIdx + 1) % 15;
-  }
-
-  if (currentPage == 6) {
-    currentMood = pickMoodByCharacter();
-    playHappySound();
-  }
+  if (!updatedFromNet) { aiThought = String(offlineThoughts[offlineThoughtIdx]); offlineThoughtIdx = (offlineThoughtIdx + 1) % 15; }
+  if (currentPage == 6) { currentMood = pickMoodByCharacter(); playHappySound(); }
 }
 
+void fetchAiCatArt() {
+  bool ok = false;
+  if (WiFi.status() == WL_CONNECTED) {
+    WiFiClientSecure client; client.setInsecure(); HTTPClient http;
+    http.setTimeout(8000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+
+    String prompt = "Draw a unique cute pixel-art cat (with ears, eyes, whiskers, or a pose/hat/bow) "
+                    "on a 32x16 grid using ONLY '#' for white pixels and '.' for black pixels. "
+                    "Output strictly 16 lines of 32 characters. No text, no markdown, no spaces.";
+
+    String url = String("https://") + "text." + "pollinations.ai/" + urlEncode(prompt) + "?model=openai&seed=" + String(random(1, 999999));
+    if (http.begin(client, url)) {
+      if (http.GET() == 200) {
+        String body = http.getString();
+        int row = 0, col = 0;
+        memset(aiCatGrid, 0, sizeof(aiCatGrid));
+        for (size_t i = 0; i < body.length() && row < 16; i++) {
+          char c = body[i];
+          if (c == '#' || c == '1' || c == '@' || c == '*') { if (col < 32) aiCatGrid[row][col++] = 1; }
+          else if (c == '.' || c == '0' || c == '-' || c == '_') { if (col < 32) aiCatGrid[row][col++] = 0; }
+          else if (c == '\n') { if (col > 8) { row++; col = 0; } }
+        }
+        if (row >= 12) ok = true;
+      }
+      http.end();
+    }
+  }
+  if (!ok) {
+    const char* fallbackCat[16] = {
+      "................................",
+      "......##................##......",
+      ".....####..............####.....",
+      ".....######..........######.....",
+      ".....######################.....",
+      "....########################....",
+      "....####..############..####....",
+      "....####..############..####....",
+      "....########################....",
+      "..######......####......######..",
+      "....########..####..########....",
+      "..##########..####..##########..",
+      ".....########......########.....",
+      "......####################......",
+      "........################........",
+      "................................"
+    };
+    for (int y = 0; y < 16; y++)
+      for (int x = 0; x < 32; x++)
+        aiCatGrid[y][x] = (fallbackCat[y][x] == '#') ? 1 : 0;
+  }
+  hasAiCat = true;
+  playHappySound();
+}
 void drawEyelidMask(float x, float y, float w, float h, int mood, bool isLeft) {
   int ix = (int)x, iy = (int)y, iw = (int)w, ih = (int)h;
   if (mood == MOOD_ANGRY) {
@@ -609,144 +636,155 @@ void updatePhysicsAndMood() {
   leftEye.update();
   rightEye.update();
 }
-void drawEyelidMask(float x, float y, float w, float h, int mood, bool isLeft) {
-  int ix = (int)x, iy = (int)y, iw = (int)w, ih = (int)h;
-  if (mood == MOOD_ANGRY) {
-    if (isLeft) for (int i = 0; i < 16; i++) display.drawLine(ix, iy + i, ix + iw, iy - 6 + i, SSD1306_BLACK);
-    else        for (int i = 0; i < 16; i++) display.drawLine(ix, iy - 6 + i, ix + iw, iy + i, SSD1306_BLACK);
-  } else if (mood == MOOD_SAD || mood == MOOD_CRY || mood == MOOD_ANIME_CRY) {
-    if (isLeft) for (int i = 0; i < 16; i++) display.drawLine(ix, iy - 6 + i, ix + iw, iy + i, SSD1306_BLACK);
-    else        for (int i = 0; i < 16; i++) display.drawLine(ix, iy + i, ix + iw, iy - 6 + i, SSD1306_BLACK);
-  } else if (mood == MOOD_HAPPY || mood == MOOD_LOVE || mood == MOOD_EXCITED || mood == MOOD_BLUSH_HAPPY || mood == MOOD_MUSIC) {
-    display.fillRect(ix, iy + ih - 12, iw, 14, SSD1306_BLACK);
-    display.fillCircle(ix + iw / 2, iy + ih + 6, iw / 1.3, SSD1306_BLACK);
-  } else if (mood == MOOD_SLEEPY || mood == MOOD_TIRED) {
-    display.fillRect(ix, iy, iw, ih / 2 + 2, SSD1306_BLACK);
-  } else if (mood == MOOD_SUSPICIOUS || mood == MOOD_SMUG) {
-    if (isLeft) display.fillRect(ix, iy, iw, ih / 2 - 2, SSD1306_BLACK);
-    else        display.fillRect(ix, iy + ih - 8, iw, 8, SSD1306_BLACK);
-  } else if (mood == MOOD_DEVIL || mood == MOOD_VAMPIRE) {
-    if (isLeft) for (int i = 0; i < 14; i++) display.drawLine(ix, iy + i, ix + iw, iy - 6 + i, SSD1306_BLACK);
-    else        for (int i = 0; i < 14; i++) display.drawLine(ix, iy - 6 + i, ix + iw, iy + i, SSD1306_BLACK);
-    display.fillRect(ix, iy + ih - 8, iw, 10, SSD1306_BLACK);
+void drawCharBannerIfActive() {
+  if (millis() < charBannerUntil) {
+    display.fillRect(0, 52, 128, 12, SSD1306_BLACK);
+    display.drawRect(0, 52, 128, 12, SSD1306_WHITE);
+    u8g2_for_adafruit_gfx.setFontMode(1);
+    u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
+    u8g2_for_adafruit_gfx.setCursor(6, 61);
+    if (robotCharacter == CHAR_JOKER)  u8g2_for_adafruit_gfx.print("ХАРАКТЕР: ВЕСЕЛЬЧАК");
+    if (robotCharacter == CHAR_GRUMPY) u8g2_for_adafruit_gfx.print("ХАРАКТЕР: ВОРЧУН");
+    if (robotCharacter == CHAR_SLEEPY) u8g2_for_adafruit_gfx.print("ХАРАКТЕР: СОНЯ");
+    if (robotCharacter == CHAR_CYBORG) u8g2_for_adafruit_gfx.print("ХАРАКТЕР: КИБОРГ");
   }
 }
 
-void drawUltraProEye(Eye& e, bool isLeft) {
-  int ix = (int)e.x, iy = (int)e.y, iw = (int)e.w, ih = (int)e.h;
-  if (iw <= 0 || ih <= 0) return;
-  int r = (iw < 20) ? 3 : 8;
-  display.fillRoundRect(ix, iy, iw, ih, r, SSD1306_WHITE);
-
-  int pw = iw / 2.2, ph = ih / 2.2;
-  int px = constrain(ix + iw / 2 + (int)e.pupilX - pw / 2, ix, ix + iw - pw);
-  int py = constrain(iy + ih / 2 + (int)e.pupilY - ph / 2, iy, iy + ih - ph);
-  display.fillRoundRect(px, py, pw, ph, r / 2, SSD1306_BLACK);
-
-  if (iw > 15 && ih > 15) display.fillCircle(px + pw - 4, py + 4, 2, SSD1306_WHITE);
-  drawEyelidMask(e.x, e.y, e.w, e.h, currentMood, isLeft);
-}
-
-void updatePhysicsAndMood() {
+void drawEmoPage() {
+  updatePhysicsAndMood();
   unsigned long now = millis();
-  breathVal = sin(now / 800.0) * 1.5;
 
-  if (now > leftEye.nextBlinkTime && currentMood != MOOD_DEAD && currentMood != MOOD_HEART_EYES &&
-      currentMood != MOOD_UWU && currentMood != MOOD_STAR_EYES && currentMood != MOOD_FIRE) {
-    leftEye.blinking = rightEye.blinking = true;
-    leftEye.lastBlink = now;
-    leftEye.nextBlinkTime = now + (robotCharacter == CHAR_SLEEPY ? random(1000, 3000) : random(2000, 6000));
+  if (currentMood == MOOD_LOVE || currentMood == MOOD_BLUSH_HAPPY) display.drawBitmap(56, 0, bmp_heart, 16, 16, SSD1306_WHITE);
+  else if (currentMood == MOOD_SLEEPY || currentMood == MOOD_TIRED) display.drawBitmap(110, 0, bmp_zzz, 16, 16, SSD1306_WHITE);
+  else if (currentMood == MOOD_ANGRY) display.drawBitmap(56, 0, bmp_anger, 16, 16, SSD1306_WHITE);
+  else if (currentMood == MOOD_CONFUSED || currentMood == MOOD_DIZZY || currentMood == MOOD_DERP) display.drawBitmap(56, 0, bmp_question, 16, 16, SSD1306_WHITE);
+  else if (currentMood == MOOD_EXCITED || currentMood == MOOD_COOL || currentMood == MOOD_MONEY) display.drawBitmap(56, 0, bmp_star, 16, 16, SSD1306_WHITE);
+  else if (currentMood == MOOD_HAPPY || currentMood == MOOD_UWU || currentMood == MOOD_MUSIC) display.drawBitmap(110, 0, bmp_note, 16, 16, SSD1306_WHITE);
+  else if (currentMood == MOOD_DEVIL || currentMood == MOOD_VAMPIRE) display.drawBitmap(56, 0, bmp_horns, 16, 16, SSD1306_WHITE);
+
+  if (currentMood == MOOD_HEART_EYES) {
+    int pulse = (sin(now / 150.0) > 0) ? 2 : 0;
+    display.fillCircle(28, 26, 10 + pulse, SSD1306_WHITE); display.fillCircle(44, 26, 10 + pulse, SSD1306_WHITE);
+    display.fillTriangle(18, 29, 54, 29, 36, 48 + pulse, SSD1306_WHITE);
+    display.fillCircle(84, 26, 10 + pulse, SSD1306_WHITE); display.fillCircle(100, 26, 10 + pulse, SSD1306_WHITE);
+    display.fillTriangle(74, 29, 110, 29, 92, 48 + pulse, SSD1306_WHITE);
+    drawCharBannerIfActive(); return;
   }
-  if (leftEye.blinking) {
-    leftEye.targetH = rightEye.targetH = 2;
-    if (now - leftEye.lastBlink > 120) leftEye.blinking = rightEye.blinking = false;
-  }
-
-  if (currentMood == MOOD_DIZZY) {
-    float angle = now / 120.0;
-    leftEye.targetPupilX = cos(angle) * 7;  leftEye.targetPupilY = sin(angle) * 7;
-    rightEye.targetPupilX = -cos(angle) * 7; rightEye.targetPupilY = -sin(angle) * 7;
-  } else if (currentMood == MOOD_DERP) {
-    leftEye.targetPupilX = 8;  leftEye.targetPupilY = 2;
-    rightEye.targetPupilX = -8; rightEye.targetPupilY = -2;
-  } else if (currentMood == MOOD_SCANNER) {
-    leftEye.targetPupilX = rightEye.targetPupilX = sin(now / 250.0) * 9;
-    leftEye.targetPupilY = rightEye.targetPupilY = 0;
-  } else if (currentMood == MOOD_MUSIC) {
-    float bounce = sin(now / 140.0) * 5;
-    leftEye.targetY = 14 + bounce; rightEye.targetY = 14 - bounce;
-    leftEye.targetPupilX = rightEye.targetPupilX = 0;
-  } else if (currentMood == MOOD_SMUG) {
-    leftEye.targetPupilX = rightEye.targetPupilX = 6;
-    leftEye.targetPupilY = rightEye.targetPupilY = -2;
-  } else if (currentMood == MOOD_SHOCKED) {
-    leftEye.targetPupilX = rightEye.targetPupilX = 0;
-    leftEye.targetPupilY = rightEye.targetPupilY = 0;
-  } else if (currentMood == MOOD_CRAZY && now - lastSaccade > 250) {
-    lastSaccade = now;
-    leftEye.targetPupilX = random(-8, 9);  leftEye.targetPupilY = random(-6, 7);
-    rightEye.targetPupilX = random(-8, 9); rightEye.targetPupilY = random(-6, 7);
-  } else if (!leftEye.blinking && now - lastSaccade > saccadeInterval) {
-    lastSaccade = now;
-    saccadeInterval = (robotCharacter == CHAR_JOKER) ? random(400, 1800) : random(700, 3500);
-    int dir = random(0, 10);
-    float lx = 0, ly = 0;
-    if (dir == 4) { lx = -6; ly = -4; } else if (dir == 5) { lx = 6; ly = -4; }
-    else if (dir == 6) { lx = -6; ly = 4; } else if (dir == 7) { lx = 6; ly = 4; }
-    else if (dir == 8) { lx = 8; ly = 0; } else if (dir == 9) { lx = -8; ly = 0; }
-    if (currentMood == MOOD_SHY) { lx = -7; ly = 4; }
-
-    leftEye.targetPupilX = rightEye.targetPupilX = lx;
-    leftEye.targetPupilY = rightEye.targetPupilY = ly;
-    if (currentMood == MOOD_CYCLOPS) {
-      leftEye.targetX = 42 + lx * 0.3; leftEye.targetY = 10 + ly * 0.3;
-    } else {
-      leftEye.targetX = 18 + lx * 0.3; leftEye.targetY = 14 + ly * 0.3;
-      rightEye.targetX = 74 + lx * 0.3; rightEye.targetY = 14 + ly * 0.3;
+  if (currentMood == MOOD_DEAD) {
+    for (int k = -2; k <= 2; k++) {
+      display.drawLine(20 + k, 18, 50 + k, 46, SSD1306_WHITE); display.drawLine(50 + k, 18, 20 + k, 46, SSD1306_WHITE);
+      display.drawLine(76 + k, 18, 106 + k, 46, SSD1306_WHITE); display.drawLine(106 + k, 18, 76 + k, 46, SSD1306_WHITE);
     }
+    drawCharBannerIfActive(); return;
   }
-
-  if (!leftEye.blinking) {
-    float baseW = 36, baseH = 36 + breathVal;
-    switch (currentMood) {
-      case MOOD_HAPPY: case MOOD_LOVE: case MOOD_EXCITED: case MOOD_BLUSH_HAPPY: case MOOD_MUSIC:
-        leftEye.targetW = rightEye.targetW = 40; leftEye.targetH = rightEye.targetH = 32; break;
-      case MOOD_SURPRISED:
-        leftEye.targetW = rightEye.targetW = 30; leftEye.targetH = rightEye.targetH = 45; break;
-      case MOOD_SLEEPY: case MOOD_TIRED:
-        leftEye.targetW = rightEye.targetW = 38; leftEye.targetH = rightEye.targetH = 26; break;
-      case MOOD_ANGRY: case MOOD_DEVIL: case MOOD_VAMPIRE:
-        leftEye.targetW = rightEye.targetW = 34; leftEye.targetH = rightEye.targetH = 30; break;
-      case MOOD_SAD: case MOOD_CRY: case MOOD_ANIME_CRY:
-        leftEye.targetW = rightEye.targetW = 34; leftEye.targetH = rightEye.targetH = 40; break;
-      case MOOD_SUSPICIOUS: case MOOD_SMUG:
-        leftEye.targetW = 36; leftEye.targetH = 20; rightEye.targetW = 36; rightEye.targetH = 38; break;
-      case MOOD_CONFUSED:
-        leftEye.targetW = 42; leftEye.targetH = 42; rightEye.targetW = 24; rightEye.targetH = 24; break;
-      case MOOD_WINK:
-        leftEye.targetW = 40; leftEye.targetH = 14; rightEye.targetW = 38; rightEye.targetH = 38; break;
-      case MOOD_COOL:
-        leftEye.targetW = rightEye.targetW = 44; leftEye.targetH = rightEye.targetH = 24; break;
-      case MOOD_CYCLOPS:
-        leftEye.targetW = 46; leftEye.targetH = 46; rightEye.targetW = 0; rightEye.targetH = 0; break;
-      case MOOD_SHY: case MOOD_CAT:
-        leftEye.targetW = rightEye.targetW = 32; leftEye.targetH = rightEye.targetH = 30; break;
-      case MOOD_GLITCH:
-        leftEye.targetW = random(20, 44); leftEye.targetH = random(12, 42);
-        rightEye.targetW = random(20, 44); rightEye.targetH = random(12, 42);
-        leftEye.targetX = 18 + random(-4, 5); rightEye.targetX = 74 + random(-4, 5); break;
-      case MOOD_FOCUSED: case MOOD_SCANNER:
-        leftEye.targetW = rightEye.targetW = 40; leftEye.targetH = rightEye.targetH = 14; break;
-      case MOOD_SQUINT:
-        leftEye.targetW = rightEye.targetW = 42; leftEye.targetH = rightEye.targetH = 8; break;
-      case MOOD_CRAZY:
-        leftEye.targetW = 44; leftEye.targetH = 44; rightEye.targetW = 22; rightEye.targetH = 22; break;
-      default:
-        leftEye.targetW = rightEye.targetW = baseW; leftEye.targetH = rightEye.targetH = baseH; break;
+  if (currentMood == MOOD_UWU) {
+    for (int k = -1; k <= 1; k++) {
+      display.drawLine(22, 20 + k, 48, 32 + k, SSD1306_WHITE); display.drawLine(48, 32 + k, 22, 44 + k, SSD1306_WHITE);
+      display.drawLine(106, 20 + k, 80, 32 + k, SSD1306_WHITE); display.drawLine(80, 32 + k, 106, 44 + k, SSD1306_WHITE);
     }
+    drawCharBannerIfActive(); return;
   }
-  leftEye.update();
-  rightEye.update();
+  if (currentMood == MOOD_MONEY) {
+    display.setFont(&FreeSansBold18pt7b); display.setTextColor(SSD1306_WHITE);
+    display.setCursor(26, 44); display.print("$"); display.setCursor(82, 44); display.print("$");
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_ROBOT) {
+    display.drawRoundRect(12, 20, 104, 22, 6, SSD1306_WHITE);
+    int scanX = 18 + (int)((sin(now / 200.0) + 1.0) * 38);
+    display.fillRoundRect(scanX, 24, 18, 14, 3, SSD1306_WHITE);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_HYPNO) {
+    int phase = (now / 80) % 6;
+    for (int r = 18 - phase; r > 2; r -= 6) {
+      display.drawCircle(36, 32, r, SSD1306_WHITE); display.drawCircle(92, 32, r, SSD1306_WHITE);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_SHOCKED) {
+    display.fillCircle(36, 32, 20, SSD1306_WHITE); display.fillCircle(92, 32, 20, SSD1306_WHITE);
+    display.fillCircle(36 + random(-1, 2), 32, 4, SSD1306_BLACK);
+    display.fillCircle(92 + random(-1, 2), 32, 4, SSD1306_BLACK);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_STAR_EYES) {
+    int s = (sin(now / 150.0) > 0) ? 2 : 0;
+    for (int cx : {36, 92}) {
+      display.fillTriangle(cx, 12 - s, cx - 14 - s, 42 + s, cx + 14 + s, 42 + s, SSD1306_WHITE);
+      display.fillTriangle(cx, 48 + s, cx - 14 - s, 20 - s, cx + 14 + s, 20 - s, SSD1306_WHITE);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_FIRE) {
+    int f = (now / 70) % 5;
+    for (int cx : {36, 92}) {
+      display.fillCircle(cx, 38, 14, SSD1306_WHITE);
+      display.fillTriangle(cx - 14, 38, cx + 14, 38, cx + random(-4, 5), 12 + f, SSD1306_WHITE);
+      display.fillCircle(cx, 40, 6, SSD1306_BLACK);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_LOADING) {
+    float a = now / 100.0;
+    for (int cx : {36, 92}) {
+      display.drawCircle(cx, 32, 16, SSD1306_WHITE);
+      display.fillCircle(cx + cos(a) * 11, 32 + sin(a) * 11, 4, SSD1306_WHITE);
+      display.fillCircle(cx + cos(a - 0.8) * 11, 32 + sin(a - 0.8) * 11, 2, SSD1306_WHITE);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_MATRIX) {
+    for (int cx : {18, 74}) {
+      display.drawRect(cx, 14, 36, 36, SSD1306_WHITE);
+      for (int col = 0; col < 5; col++) {
+        int drop = ((now / 45) + col * 9) % 30;
+        display.fillRect(cx + 4 + col * 6, 16 + drop, 3, 5, SSD1306_WHITE);
+      }
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_PIXEL) {
+    display.fillRect(18, 16, 34, 34, SSD1306_WHITE); display.fillRect(76, 16, 34, 34, SSD1306_WHITE);
+    display.fillRect(28 + (int)leftEye.pupilX, 26 + (int)leftEye.pupilY, 14, 14, SSD1306_BLACK);
+    display.fillRect(86 + (int)rightEye.pupilX, 26 + (int)rightEye.pupilY, 14, 14, SSD1306_BLACK);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_CYCLOPS) { drawUltraProEye(leftEye, true); drawCharBannerIfActive(); return; }
+
+  drawUltraProEye(leftEye, true);
+  drawUltraProEye(rightEye, false);
+
+  if (currentMood == MOOD_COOL) {
+    display.fillRect(14, 18, 44, 18, SSD1306_WHITE); display.fillRect(70, 18, 44, 18, SSD1306_WHITE);
+    display.fillRect(56, 20, 16, 4, SSD1306_WHITE);
+    display.drawLine(18, 22, 26, 30, SSD1306_BLACK); display.drawLine(74, 22, 82, 30, SSD1306_BLACK);
+  } else if (currentMood == MOOD_CRY) {
+    int dropY = (now / 40) % 20;
+    display.fillCircle(24, 44 + dropY, 2, SSD1306_WHITE);
+    display.fillCircle(104, 44 + ((dropY + 10) % 20), 2, SSD1306_WHITE);
+  } else if (currentMood == MOOD_ANIME_CRY) {
+    int offset = (now / 50) % 4;
+    display.fillRect(22, 44, 5, 20, SSD1306_WHITE); display.fillRect(101, 44, 5, 20, SSD1306_WHITE);
+    for (int y = 46 + offset; y < 64; y += 6) {
+      display.drawLine(22, y, 26, y, SSD1306_BLACK); display.drawLine(101, y, 105, y, SSD1306_BLACK);
+    }
+  } else if (currentMood == MOOD_SHY || currentMood == MOOD_BLUSH_HAPPY) {
+    for (int x = 18; x <= 34; x += 6) display.drawLine(x, 54, x + 3, 49, SSD1306_WHITE);
+    for (int x = 90; x <= 106; x += 6) display.drawLine(x, 54, x + 3, 49, SSD1306_WHITE);
+  } else if (currentMood == MOOD_WINK) {
+    display.fillRect(16, 26, 42, 16, SSD1306_BLACK);
+  } else if (currentMood == MOOD_TIRED) {
+    display.drawLine(20, 46, 50, 46, SSD1306_WHITE); display.drawLine(24, 49, 46, 49, SSD1306_WHITE);
+    display.drawLine(78, 46, 108, 46, SSD1306_WHITE); display.drawLine(82, 49, 104, 49, SSD1306_WHITE);
+  } else if (currentMood == MOOD_VAMPIRE) {
+    display.fillTriangle(48, 52, 54, 52, 51, 61, SSD1306_WHITE);
+    display.fillTriangle(74, 52, 80, 52, 77, 61, SSD1306_WHITE);
+  } else if (currentMood == MOOD_CAT) {
+    display.drawCircle(60, 54, 4, SSD1306_WHITE); display.drawCircle(68, 54, 4, SSD1306_WHITE);
+    display.fillRect(56, 49, 17, 5, SSD1306_BLACK);
+  }
+  drawCharBannerIfActive();
 }
 void drawForecastPage() {
   display.fillRect(0, 0, 128, 16, SSD1306_WHITE);
@@ -971,6 +1009,7 @@ void drawAiThoughtPage() {
     }
   }
 }
+
 void drawAiCatPage() {
   if (!hasAiCat) {
     display.setFont(NULL);
@@ -982,7 +1021,6 @@ void drawAiCatPage() {
     return;
   }
 
-  // Рисуем котика 32x16 с масштабом x4 на весь OLED-экран 128x64
   for (int y = 0; y < 16; y++) {
     for (int x = 0; x < 32; x++) {
       if (aiCatGrid[y][x]) {
@@ -991,7 +1029,6 @@ void drawAiCatPage() {
     }
   }
 }
-
 void handleTouch() {
   bool currentPinState = digitalRead(TOUCH_PIN);
   unsigned long now = millis();
@@ -1020,8 +1057,7 @@ void handleTouch() {
       else if (currentPage == 5) { currentSaver = (currentSaver + 1) % 6; lastSaverSwitch = now; playTapSound(); }
       else if (currentPage == 6) { startRpsGame(); }
       else if (currentPage == 7) { currentPage = 0; playTapSound(); }
-         else if (currentPage == 8) { hasAiCat = false; playTapSound(); }
-
+      else if (currentPage == 8) { hasAiCat = false; playTapSound(); }
       isLongPressHandled = true;
     }
   } else if (!currentPinState && lastPinState) {
@@ -1057,7 +1093,6 @@ void handleTouch() {
         else if (currentPage == 2) currentPage = 5;
         else if (currentPage == 5) currentPage = 8;
         else currentPage = 0;
-  
       }
     }
     tapCounter = 0;
@@ -1112,75 +1147,6 @@ void setup() {
   fetchAiThought();
   lastAiUpdate = lastWeatherUpdate = lastPageSwitch = lastUserInteraction = millis();
 }
-// --- ИИ-ХУДОЖНИК: ГЕНЕРАЦИЯ ПИКСЕЛЬНЫХ КОТИКОВ ---
-uint8_t aiCatGrid[16][32];
-bool hasAiCat = false;
-
-void fetchAiCatArt() {
-  bool ok = false;
-  if (WiFi.status() == WL_CONNECTED) {
-    WiFiClientSecure client;
-    client.setInsecure();
-    HTTPClient http;
-    http.setTimeout(8000);
-    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
-
-    String prompt = "Draw a unique cute pixel-art cat (with ears, eyes, whiskers, or a pose/hat/bow) "
-                    "on a 32x16 grid using ONLY '#' for white pixels and '.' for black pixels. "
-                    "Output strictly 16 lines of 32 characters. No text, no markdown, no spaces.";
-
-    String url = "https://pollinations.ai" + urlEncode(prompt) + "?model=openai&seed=" + String(random(1, 999999));
-
-    if (http.begin(client, url)) {
-      if (http.GET() == 200) {
-        String body = http.getString();
-        int row = 0, col = 0;
-        memset(aiCatGrid, 0, sizeof(aiCatGrid));
-
-        for (size_t i = 0; i < body.length() && row < 16; i++) {
-          char c = body[i];
-          if (c == '#' || c == '1' || c == '@' || c == '*') {
-            if (col < 32) aiCatGrid[row][col++] = 1;
-          } else if (c == '.' || c == '0' || c == '-' || c == '_') {
-            if (col < 32) aiCatGrid[row][col++] = 0;
-          } else if (c == '\n') {
-            if (col > 8) { row++; col = 0; }
-          }
-        }
-        if (row >= 12) ok = true;
-      }
-      http.end();
-    }
-  }
-
-  // Запасной милый котик, если ИИ временно недоступен
-  if (!ok) {
-    const char* fallbackCat[16] = {
-      "................................",
-      "......##................##......",
-      ".....####..............####.....",
-      ".....######..........######.....",
-      ".....######################.....",
-      "....########################....",
-      "....####..############..####....",
-      "....####..############..####....",
-      "....########################....",
-      "..######......####......######..",
-      "....########..####..########....",
-      "..##########..####..##########..",
-      ".....########......########.....",
-      "......####################......",
-      "........################........",
-      "................................"
-    };
-    for (int y = 0; y < 16; y++)
-      for (int x = 0; x < 32; x++)
-        aiCatGrid[y][x] = (fallbackCat[y][x] == '#') ? 1 : 0;
-  }
-
-  hasAiCat = true;
-  playHappySound();
-}
 
 void loop() {
   if (inConfigMode) { configServer.handleClient(); return; }
@@ -1233,9 +1199,7 @@ void loop() {
     case 5: drawScreensaverPage(); break;
     case 6: drawAiThoughtPage(); break;
     case 7: drawRpsPage(); break;
-     case 8: drawAiCatPage(); break;
-
+    case 8: drawAiCatPage(); break;
   }
   display.display();
 }
-
