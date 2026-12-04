@@ -48,8 +48,13 @@ int rpsChoice = 0;          // 0 = Камень, 1 = Ножницы, 2 = Бум�
 bool rpsSpinning = false;   // Идёт ли сейчас анимация броска
 unsigned long rpsSpinStart = 0;
 
+// Предварительное объявление структуры для препроцессора Arduino IDE
+struct Eye;
+void drawUltraProEye(Eye& e, bool isLeft);
+
 // Прототип функции игры
 void startRpsGame();
+
 
 // Перекодировка UTF-8 -> Windows-1251 для корректного вывода русских букв
 String utf8rus(String source) {
