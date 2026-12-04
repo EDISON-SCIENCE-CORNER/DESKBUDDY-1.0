@@ -1,5 +1,4 @@
 #include <WiFi.h>
-
 #include <Preferences.h>
 #include <HTTPClient.h>
 #include <WiFiClientSecure.h>
