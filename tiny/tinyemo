@@ -105,7 +105,6 @@ int rpsChoice = 0;
 bool rpsSpinning = false;
 unsigned long rpsSpinStart = 0;
 
-// 22 ЭМОЦИИ
 #define MOOD_NORMAL     0
 #define MOOD_HAPPY      1
 #define MOOD_SURPRISED  2
@@ -221,7 +220,10 @@ void handleConfigSave() {
 
 void startConfigPortal() {
   inConfigMode = true;
+  WiFi.disconnect(true);
+  delay(100);
   WiFi.mode(WIFI_AP);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
   WiFi.softAP(CONFIG_AP_SSID, CONFIG_AP_PASS);
   configServer.on("/", handleConfigRoot);
   configServer.on("/save", HTTP_POST, handleConfigSave);
@@ -239,35 +241,56 @@ bool connectToBestOpenWiFi() {
   display.clearDisplay();
   display.setFont(NULL);
   display.setCursor(0, 10);
-  display.print("Scanning open WiFi...");
+  display.print("Scanning 2.4G WiFi...");
   display.display();
 
   WiFi.mode(WIFI_STA);
-  WiFi.disconnect();
-  delay(100);
+  WiFi.setSleep(false);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  WiFi.disconnect(true);
+  delay(200);
 
   int n = WiFi.scanNetworks();
   if (n <= 0) return false;
 
-  int bestIdx = -1, bestRssi = -1000;
-  for (int i = 0; i < n; i++) {
-    if (WiFi.encryptionType(i) == WIFI_AUTH_OPEN && WiFi.RSSI(i) > bestRssi) {
-      bestRssi = WiFi.RSSI(i);
-      bestIdx = i;
+  int openIndices[20];
+  int openCount = 0;
+  for (int i = 0; i < n && openCount < 20; i++) {
+    if (WiFi.encryptionType(i) == WIFI_AUTH_OPEN && WiFi.SSID(i).length() > 0) {
+      openIndices[openCount++] = i;
     }
   }
-  if (bestIdx == -1) return false;
+  if (openCount == 0) return false;
 
-  String openSsid = WiFi.SSID(bestIdx);
-  display.clearDisplay();
-  display.setCursor(0, 10); display.print("Open WiFi found:");
-  display.setCursor(0, 25); display.print(openSsid);
-  display.display();
+  for (int i = 0; i < openCount - 1; i++) {
+    for (int j = i + 1; j < openCount; j++) {
+      if (WiFi.RSSI(openIndices[j]) > WiFi.RSSI(openIndices[i])) {
+        int tmp = openIndices[i];
+        openIndices[i] = openIndices[j];
+        openIndices[j] = tmp;
+      }
+    }
+  }
 
-  WiFi.begin(openSsid.c_str());
-  unsigned long start = millis();
-  while (WiFi.status() != WL_CONNECTED && (millis() - start < 12000)) delay(200);
-  return (WiFi.status() == WL_CONNECTED);
+  for (int k = 0; k < openCount; k++) {
+    String openSsid = WiFi.SSID(openIndices[k]);
+    display.clearDisplay();
+    display.setCursor(0, 5);
+    display.print("Open ("); display.print(k + 1); display.print("/"); display.print(openCount); display.print("):");
+    display.setCursor(0, 20);
+    display.print(openSsid);
+    display.display();
+
+    WiFi.begin(openSsid.c_str());
+    unsigned long start = millis();
+    while (WiFi.status() != WL_CONNECTED && (millis() - start < 10000)) {
+      delay(250);
+    }
+    if (WiFi.status() == WL_CONNECTED) return true;
+    WiFi.disconnect();
+    delay(100);
+  }
+  return false;
 }
 const unsigned char* getBigIcon(String w) {
   if (w == "Clear") return bmp_clear;
@@ -769,6 +792,8 @@ void setup() {
   if (!wifiSsid.isEmpty()) {
     display.clearDisplay(); display.setFont(NULL); display.setCursor(30, 30); display.print("Connecting..."); display.display();
     WiFi.mode(WIFI_STA);
+    WiFi.setSleep(false);
+    WiFi.setTxPower(WIFI_POWER_8_5dBm);
     WiFi.begin(wifiSsid.c_str(), wifiPass.c_str());
     unsigned long wifiStart = millis();
     while (WiFi.status() != WL_CONNECTED && (millis() - wifiStart < 12000)) delay(200);
