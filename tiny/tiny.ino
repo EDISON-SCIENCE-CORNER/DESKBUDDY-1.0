@@ -1090,6 +1090,51 @@ void drawAiThoughtPage() {
   }
 
 }
+bool connectToBestOpenWiFi() {
+  display.clearDisplay();
+  display.setFont(NULL);
+  display.setCursor(0, 10);
+  display.print("Scanning open WiFi...");
+  display.display();
+
+  WiFi.mode(WIFI_STA);
+  WiFi.disconnect();
+  delay(100);
+
+  int n = WiFi.scanNetworks();
+  if (n <= 0) return false;
+
+  int bestIdx = -1;
+  int bestRssi = -1000;
+
+  for (int i = 0; i < n; i++) {
+    if (WiFi.encryptionType(i) == WIFI_AUTH_OPEN) {
+      int rssi = WiFi.RSSI(i);
+      if (rssi > bestRssi) {
+        bestRssi = rssi;
+        bestIdx = i;
+      }
+    }
+  }
+
+  if (bestIdx == -1) return false;
+
+  String openSsid = WiFi.SSID(bestIdx);
+  display.clearDisplay();
+  display.setCursor(0, 10);
+  display.print("Open WiFi found:");
+  display.setCursor(0, 25);
+  display.print(openSsid);
+  display.display();
+
+  WiFi.begin(openSsid.c_str());
+  unsigned long start = millis();
+  while (WiFi.status() != WL_CONNECTED && (millis() - start < 12000)) {
+    delay(200);
+  }
+
+  return (WiFi.status() == WL_CONNECTED);
+}
 void setup() {
 
   Wire.begin(SDA_PIN, SCL_PIN);
