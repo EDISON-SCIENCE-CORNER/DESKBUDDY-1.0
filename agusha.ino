@@ -11,6 +11,7 @@
 #include <U8g2_for_Adafruit_GFX.h>
 #include "time.h"
 #include <math.h>
+#include <initializer_list>
 #include <Fonts/FreeSansBold18pt7b.h>
 #include <Fonts/FreeSansBold9pt7b.h>
 #include <Fonts/FreeSans9pt7b.h>
