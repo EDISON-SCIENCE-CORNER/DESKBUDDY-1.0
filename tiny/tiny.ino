@@ -479,29 +479,73 @@ void handleTouch() {
   }
 }
 
+// Вспомогательная функция перевода WMO-кодов Open-Meteo в понятные для экрана статусы
+void decodeWmoCode(int code, String &mainOut, String &descOut) {
+  if (code == 0) {
+    mainOut = "Clear"; descOut = "Clear sky";
+  } else if (code >= 1 && code <= 3) {
+    mainOut = "Clouds"; descOut = "Partly cloudy";
+  } else if (code == 45 || code == 48) {
+    mainOut = "Clouds"; descOut = "Foggy";
+  } else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 82)) {
+    mainOut = "Rain"; descOut = "Rain";
+  } else if ((code >= 71 && code <= 77) || code == 85 || code == 86) {
+    mainOut = "Rain"; descOut = "Snow";
+  } else if (code >= 95) {
+    mainOut = "Thunderstorm"; descOut = "Thunderstorm";
+  } else {
+    mainOut = "Clouds"; descOut = "Cloudy";
+  }
+}
+
 void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
+
+  WiFiClientSecure client;
+  client.setInsecure();
   HTTPClient http;
-  String host = String("http://") + "api.openweathermap.org/data/2.5/";
 
+  // Координаты Магнитогорска (53.42, 58.97). Ключ API не требуется!
+  String lat = "53.42";
+  String lon = "58.97";
+  String url = String("https://") + "://open-meteo.com" + lat +
+               "&longitude=" + lon +
+               "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code" +
+               "&daily=weather_code,temperature_2m_max&timezone=auto&forecast_days=4";
 
+  if (http.begin(client, url)) {
+    if (http.GET() == 200) {
+      String payload = http.getString();
+      JSONVar data = JSON.parse(payload);
+      if (JSON.typeof(data) != "undefined") {
+        // 1. Текущая погода
+        temperature = double(data["current"]["temperature_2m"]);
+        feelsLike   = double(data["current"]["apparent_temperature"]);
+        humidity    = int(data["current"]["relative_humidity_2m"]);
+        int curCode = int(data["current"]["weather_code"]);
+        decodeWmoCode(curCode, weatherMain, weatherDesc);
+        updateMoodBasedOnWeather();
 
-  String url = host + "weather?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
-  http.begin(url);
-  if (http.GET() == 200) {
-    String payload = http.getString();
-    JSONVar myObject = JSON.parse(payload);
-    if (JSON.typeof(myObject) != "undefined") {
-      temperature = double(myObject["main"]["temp"]);
-      feelsLike = double(myObject["main"]["feels_like"]);
-      humidity = int(myObject["main"]["humidity"]);
-      weatherMain = (const char*)myObject["weather"][0]["main"];
-      weatherDesc = (const char*)myObject["weather"][0]["description"];
-      weatherDesc[0] = toupper(weatherDesc[0]);
-      updateMoodBasedOnWeather();
+        // 2. Прогноз на следующие 3 дня (индексы 1, 2, 3 в массиве daily)
+        struct tm t;
+        getLocalTime(&t);
+        int today = t.tm_wday;
+        const char* days[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+
+        for (int i = 0; i < 3; i++) {
+          int dayIdx = i + 1;
+          fcast[i].temp = (int)double(data["daily"]["temperature_2m_max"][dayIdx]);
+          int dCode = int(data["daily"]["weather_code"][dayIdx]);
+          String dummyDesc;
+          decodeWmoCode(dCode, fcast[i].iconType, dummyDesc);
+          fcast[i].dayName = days[(today + i + 1) % 7];
+        }
+      }
     }
+    http.end();
   }
-  http.end();
+}
+
 
   url = host + "forecast?q=" + city + "," + countryCode + "&appid=" + apiKey + "&units=metric";
   http.begin(url);
