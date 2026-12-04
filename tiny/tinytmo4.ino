@@ -67,9 +67,16 @@ const unsigned char bmp_star[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0
 const unsigned char bmp_note[] PROGMEM = { 0x00, 0x00, 0x01, 0xf0, 0x01, 0xf8, 0x01, 0x98, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x07, 0x80, 0x0f, 0x80, 0x0f, 0x80, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_horns[] PROGMEM = { 0x00, 0x00, 0x20, 0x04, 0x30, 0x0c, 0x38, 0x1c, 0x1c, 0x38, 0x1e, 0x78, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 void playNote(int freq, int dur) {
-  if (freq > 0) tone(BUZZER_PIN, freq, dur);
-  delay(dur * 1.15);
-  noTone(BUZZER_PIN);
+  if (freq > 0) {
+    ledcAttach(BUZZER_PIN, freq, 8);
+    ledcWrite(BUZZER_PIN, 128);
+    delay(dur);
+    ledcWrite(BUZZER_PIN, 0);
+    ledcDetach(BUZZER_PIN);
+  } else {
+    delay(dur);
+  }
+  delay(dur * 0.15);
 }
 
 void playHappySound() { playNote(988, 70); playNote(1319, 220); }
@@ -80,7 +87,7 @@ void playSadSound() { playNote(494, 120); playNote(698, 120); playNote(698, 120)
 void playSurprisedSound() { playNote(600, 50); playNote(1200, 50); playNote(1800, 90); }
 void playMusicMelody() { int n[] = { 523, 659, 784, 1047, 784, 1047 }; for (int i = 0; i < 6; i++) playNote(n[i], 65); }
 void playHourlyMelody() { playNote(659, 150); playNote(523, 150); playNote(587, 150); playNote(392, 280); }
-void playTapSound() { tone(BUZZER_PIN, 850, 35); delay(40); noTone(BUZZER_PIN); }
+void playTapSound() { playNote(850, 35); }
 
 int currentPage = 0, tapCounter = 0, lastChimeHour = -1;
 bool highBrightness = true, lastPinState = false, isLongPressHandled = false;
@@ -972,7 +979,7 @@ void drawRpsPage() {
     if (elapsed < 1200) {
       displayItem = (elapsed / 120) % 3;
       static int lastTick = -1;
-      if (displayItem != lastTick) { lastTick = displayItem; tone(BUZZER_PIN, 600 + displayItem * 200, 25); }
+      if (displayItem != lastTick) { lastTick = displayItem; playNote(600 + displayItem * 200, 25); }
     } else { rpsSpinning = false; playHappySound(); }
   }
   const unsigned char* bmp = (displayItem == 1) ? bmp_scissors : (displayItem == 2 ? bmp_paper : bmp_rock);
@@ -1207,7 +1214,7 @@ void handleTouch() {
       highBrightness = !highBrightness;
       display.ssd1306_command(0x81); display.ssd1306_command(highBrightness ? 255 : 1);
       display.display();
-      tone(BUZZER_PIN, 1200, 40); delay(60); tone(BUZZER_PIN, 1200, 40); delay(45); noTone(BUZZER_PIN);
+      playNote(1200, 40); playNote(1200, 40);
     } else if (tapCounter == 1) {
       if (currentPage == 7) startRpsGame();
       else {
