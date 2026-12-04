@@ -97,49 +97,58 @@ const unsigned long LONG_PRESS_TIME = 800, DOUBLE_TAP_DELAY = 300;
 int rpsChoice = 0;
 bool rpsSpinning = false;
 unsigned long rpsSpinStart = 0;
-#define MOOD_NORMAL      0
-#define MOOD_HAPPY       1
-#define MOOD_SURPRISED   2
-#define MOOD_SLEEPY      3
-#define MOOD_ANGRY       4
-#define MOOD_SAD         5
-#define MOOD_EXCITED     6
-#define MOOD_LOVE        7
-#define MOOD_SUSPICIOUS  8
-#define MOOD_DEVIL       9
-#define MOOD_CONFUSED    10
-#define MOOD_DIZZY       11
-#define MOOD_WINK        12
-#define MOOD_COOL        13
-#define MOOD_CRY         14
-#define MOOD_HEART_EYES  15
-#define MOOD_DEAD        16
-#define MOOD_CYCLOPS     17
-#define MOOD_SHY         18
-#define MOOD_GLITCH      19
-#define MOOD_FOCUSED     20
-#define MOOD_CRAZY       21
-#define MOOD_UWU         22
-#define MOOD_MONEY       23
-#define MOOD_DERP        24
-#define MOOD_ROBOT       25
-#define MOOD_HYPNO       26
-#define MOOD_SQUINT      27
-#define MOOD_SHOCKED     28
-#define MOOD_ANIME_CRY   29
-#define MOOD_SCANNER     30
-#define MOOD_BLUSH_HAPPY 31
-#define MOOD_MUSIC       32
-#define MOOD_FIRE        33
-#define MOOD_STAR_EYES   34
-#define MOOD_LOADING     35
-#define MOOD_MATRIX      36
-#define MOOD_SMUG        37
-#define MOOD_TIRED       38
-#define MOOD_VAMPIRE     39
-#define MOOD_CAT         40
-#define MOOD_PIXEL       41
-#define TOTAL_MOODS      42
+#define MOOD_NORMAL       0
+#define MOOD_HAPPY        1
+#define MOOD_SURPRISED    2
+#define MOOD_SLEEPY       3
+#define MOOD_ANGRY        4
+#define MOOD_SAD          5
+#define MOOD_EXCITED      6
+#define MOOD_LOVE         7
+#define MOOD_SUSPICIOUS   8
+#define MOOD_DEVIL        9
+#define MOOD_CONFUSED     10
+#define MOOD_DIZZY        11
+#define MOOD_WINK         12
+#define MOOD_COOL         13
+#define MOOD_CRY          14
+#define MOOD_HEART_EYES   15
+#define MOOD_DEAD         16
+#define MOOD_CYCLOPS      17
+#define MOOD_SHY          18
+#define MOOD_GLITCH       19
+#define MOOD_FOCUSED      20
+#define MOOD_CRAZY        21
+#define MOOD_UWU          22
+#define MOOD_MONEY        23
+#define MOOD_DERP         24
+#define MOOD_ROBOT        25
+#define MOOD_HYPNO        26
+#define MOOD_SQUINT       27
+#define MOOD_SHOCKED      28
+#define MOOD_ANIME_CRY    29
+#define MOOD_SCANNER      30
+#define MOOD_BLUSH_HAPPY  31
+#define MOOD_MUSIC        32
+#define MOOD_FIRE         33
+#define MOOD_STAR_EYES    34
+#define MOOD_LOADING      35
+#define MOOD_MATRIX       36
+#define MOOD_SMUG         37
+#define MOOD_TIRED        38
+#define MOOD_VAMPIRE      39
+#define MOOD_CAT          40
+#define MOOD_PIXEL        41
+#define MOOD_BATMAN       42
+#define MOOD_ALIEN        43
+#define MOOD_PIRATE       44
+#define MOOD_NERD         45
+#define MOOD_GHOST        46
+#define MOOD_WIFI_SEARCH  47
+#define MOOD_BATTERY_LOW  48
+#define MOOD_PACMAN       49
+#define TOTAL_MOODS       50
+
 
 int currentMood = MOOD_NORMAL;
 
@@ -680,6 +689,118 @@ void drawEmoPage() {
   else if (currentMood == MOOD_HAPPY || currentMood == MOOD_UWU || currentMood == MOOD_MUSIC) display.drawBitmap(110, 0, bmp_note, 16, 16, SSD1306_WHITE);
   else if (currentMood == MOOD_DEVIL || currentMood == MOOD_VAMPIRE) display.drawBitmap(56, 0, bmp_horns, 16, 16, SSD1306_WHITE);
 
+  if (currentMood == MOOD_LOVE) {
+    display.fillRoundRect(16, 14, 40, 38, 12, SSD1306_WHITE);
+    display.fillRoundRect(72, 14, 40, 38, 12, SSD1306_WHITE);
+    for (int cx : {36, 92}) {
+      display.fillCircle(cx - 5, 30, 5, SSD1306_BLACK); display.fillCircle(cx + 5, 30, 5, SSD1306_BLACK);
+      display.fillTriangle(cx - 10, 32, cx + 10, 32, cx, 43, SSD1306_BLACK);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_DEVIL) {
+    display.fillRoundRect(18, 18, 36, 30, 8, SSD1306_WHITE);
+    display.fillRoundRect(74, 18, 36, 30, 8, SSD1306_WHITE);
+    for (int i = 0; i < 12; i++) {
+      display.drawLine(18, 18 + i, 54, 12 + i, SSD1306_BLACK);
+      display.drawLine(74, 12 + i, 110, 18 + i, SSD1306_BLACK);
+    }
+    display.fillRoundRect(33, 24, 6, 20, 3, SSD1306_BLACK);
+    display.fillRoundRect(89, 24, 6, 20, 3, SSD1306_BLACK);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_FOCUSED) {
+    for (int cx : {36, 92}) {
+      display.drawRoundRect(cx - 20, 18, 40, 28, 6, SSD1306_WHITE);
+      display.drawCircle(cx + (int)leftEye.pupilX, 32, 7, SSD1306_WHITE);
+      display.drawLine(cx - 12, 32, cx + 12, 32, SSD1306_WHITE);
+      display.drawLine(cx, 22, cx, 42, SSD1306_WHITE);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_EXCITED) {
+    for (int cx : {36, 92}) {
+      display.fillCircle(cx, 32, 19, SSD1306_WHITE);
+      display.fillCircle(cx, 32, 11, SSD1306_BLACK);
+      display.fillCircle(cx - 4, 27, 3, SSD1306_WHITE);
+      display.fillCircle(cx + 5, 36, 2, SSD1306_WHITE);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_BATMAN) {
+    display.fillTriangle(12, 22, 16, 4, 26, 18, SSD1306_WHITE);
+    display.fillTriangle(116, 22, 112, 4, 102, 18, SSD1306_WHITE);
+    display.drawRoundRect(12, 16, 104, 34, 10, SSD1306_WHITE);
+    display.fillTriangle(20, 28, 52, 34, 22, 38, SSD1306_WHITE);
+    display.fillTriangle(108, 28, 76, 34, 106, 38, SSD1306_WHITE);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_ALIEN) {
+    display.fillTriangle(14, 18, 54, 34, 34, 50, SSD1306_WHITE);
+    display.fillTriangle(14, 18, 38, 16, 54, 34, SSD1306_WHITE);
+    display.fillTriangle(114, 18, 74, 34, 94, 50, SSD1306_WHITE);
+    display.fillTriangle(114, 18, 90, 16, 74, 34, SSD1306_WHITE);
+    display.fillCircle(28, 26, 2, SSD1306_BLACK);
+    display.fillCircle(100, 26, 2, SSD1306_BLACK);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_PIRATE) {
+    drawUltraProEye(leftEye, true);
+    display.drawLine(64, 12, 124, 44, SSD1306_WHITE);
+    display.drawLine(64, 13, 124, 45, SSD1306_WHITE);
+    display.fillRoundRect(74, 18, 38, 28, 10, SSD1306_WHITE);
+    display.drawRoundRect(76, 20, 34, 24, 8, SSD1306_BLACK);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_NERD) {
+    display.drawRect(12, 14, 44, 36, SSD1306_WHITE);
+    display.drawRect(13, 15, 42, 34, SSD1306_WHITE);
+    display.drawRect(72, 14, 44, 36, SSD1306_WHITE);
+    display.drawRect(73, 15, 42, 34, SSD1306_WHITE);
+    display.fillRect(56, 26, 16, 4, SSD1306_WHITE);
+    display.fillCircle(34 + (int)leftEye.pupilX, 32 + (int)leftEye.pupilY, 6, SSD1306_WHITE);
+    display.fillCircle(94 + (int)rightEye.pupilX, 32 + (int)rightEye.pupilY, 6, SSD1306_WHITE);
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_GHOST) {
+    int dy = sin(now / 180.0) * 4;
+    for (int cx : {36, 92}) {
+      display.fillCircle(cx, 26 + dy, 14, SSD1306_WHITE);
+      display.fillRect(cx - 14, 26 + dy, 28, 18, SSD1306_WHITE);
+      display.fillTriangle(cx - 14, 44 + dy, cx - 5, 44 + dy, cx - 9, 38 + dy, SSD1306_BLACK);
+      display.fillTriangle(cx + 5, 44 + dy, cx + 14, 44 + dy, cx + 9, 38 + dy, SSD1306_BLACK);
+      display.fillCircle(cx - 4, 25 + dy, 3, SSD1306_BLACK);
+      display.fillCircle(cx + 4, 25 + dy, 3, SSD1306_BLACK);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_WIFI_SEARCH) {
+    int wave = (now / 150) % 4;
+    for (int cx : {36, 92}) {
+      display.fillCircle(cx, 44, 4, SSD1306_WHITE);
+      for (int w = 1; w <= wave; w++) display.drawCircle(cx, 44, w * 7, SSD1306_WHITE);
+      display.fillRect(cx - 22, 45, 44, 19, SSD1306_BLACK);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_BATTERY_LOW) {
+    bool blink = (now / 300) % 2 == 0;
+    for (int bx : {16, 74}) {
+      display.drawRect(bx, 20, 36, 22, SSD1306_WHITE);
+      display.fillRect(bx + 36, 26, 4, 10, SSD1306_WHITE);
+      if (blink) display.fillRect(bx + 4, 24, 7, 14, SSD1306_WHITE);
+    }
+    drawCharBannerIfActive(); return;
+  }
+  if (currentMood == MOOD_PACMAN) {
+    int mouth = abs((int)((now / 80) % 16) - 8) * 2;
+    for (int cx : {36, 92}) {
+      display.fillCircle(cx, 32, 17, SSD1306_WHITE);
+      display.fillTriangle(cx, 32, cx + 20, 32 - mouth, cx + 20, 32 + mouth, SSD1306_BLACK);
+      display.fillCircle(cx - 2, 22, 2, SSD1306_BLACK);
+    }
+    drawCharBannerIfActive(); return;
+  }
   if (currentMood == MOOD_HEART_EYES) {
     int pulse = (sin(now / 150.0) > 0) ? 2 : 0;
     display.fillCircle(28, 26, 10 + pulse, SSD1306_WHITE); display.fillCircle(44, 26, 10 + pulse, SSD1306_WHITE);
@@ -768,7 +889,11 @@ void drawEmoPage() {
     display.fillRect(86 + (int)rightEye.pupilX, 26 + (int)rightEye.pupilY, 14, 14, SSD1306_BLACK);
     drawCharBannerIfActive(); return;
   }
-  if (currentMood == MOOD_CYCLOPS) { drawUltraProEye(leftEye, true); drawCharBannerIfActive(); return; }
+  if (currentMood == MOOD_CYCLOPS) {
+    rightEye.w = rightEye.targetW = 0;
+    drawUltraProEye(leftEye, true);
+    drawCharBannerIfActive(); return;
+  }
 
   drawUltraProEye(leftEye, true);
   drawUltraProEye(rightEye, false);
@@ -804,6 +929,7 @@ void drawEmoPage() {
   }
   drawCharBannerIfActive();
 }
+
 void drawForecastPage() {
   display.fillRect(0, 0, 128, 16, SSD1306_WHITE);
   display.setFont(NULL); display.setTextColor(SSD1306_BLACK);
