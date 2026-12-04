@@ -971,6 +971,27 @@ void drawAiThoughtPage() {
     }
   }
 }
+void drawAiCatPage() {
+  if (!hasAiCat) {
+    display.setFont(NULL);
+    display.setTextColor(SSD1306_WHITE);
+    display.setCursor(18, 28);
+    display.print("AI drawing cat...");
+    display.display();
+    fetchAiCatArt();
+    return;
+  }
+
+  // Рисуем котика 32x16 с масштабом x4 на весь OLED-экран 128x64
+  for (int y = 0; y < 16; y++) {
+    for (int x = 0; x < 32; x++) {
+      if (aiCatGrid[y][x]) {
+        display.fillRect(x * 4, y * 4, 4, 4, SSD1306_WHITE);
+      }
+    }
+  }
+}
+
 void handleTouch() {
   bool currentPinState = digitalRead(TOUCH_PIN);
   unsigned long now = millis();
@@ -999,6 +1020,8 @@ void handleTouch() {
       else if (currentPage == 5) { currentSaver = (currentSaver + 1) % 6; lastSaverSwitch = now; playTapSound(); }
       else if (currentPage == 6) { startRpsGame(); }
       else if (currentPage == 7) { currentPage = 0; playTapSound(); }
+         else if (currentPage == 8) { hasAiCat = false; playTapSound(); }
+
       isLongPressHandled = true;
     }
   } else if (!currentPinState && lastPinState) {
@@ -1032,7 +1055,9 @@ void handleTouch() {
         else if (currentPage == 6) currentPage = 1;
         else if (currentPage == 1) currentPage = 2;
         else if (currentPage == 2) currentPage = 5;
+        else if (currentPage == 5) currentPage = 8;
         else currentPage = 0;
+  
       }
     }
     tapCounter = 0;
@@ -1208,6 +1233,8 @@ void loop() {
     case 5: drawScreensaverPage(); break;
     case 6: drawAiThoughtPage(); break;
     case 7: drawRpsPage(); break;
+     case 8: drawAiCatPage(); break;
+
   }
   display.display();
 }
