@@ -1,5 +1,5 @@
 // =========================================================================
-// БЛОК 1: БИБЛИОТЕКИ, ПИНЫ OLED 128x64 И БИТОВЫЕ ИКОНКИ (PROGMEM)
+// ЧАСТЬ 1/10: БИБЛИОТЕКИ, ПИНЫ OLED 128x64 И БИТОВЫЕ ИКОНКИ (PROGMEM)
 // =========================================================================
 #include <WiFi.h>
 #include <WebServer.h>
@@ -18,7 +18,6 @@
 #include <Fonts/FreeSansBold9pt7b.h>
 #include <Fonts/FreeSans9pt7b.h>
 
-// Размеры экрана и номера пинов подключения к ESP32-C3
 #define SCREEN_WIDTH 128
 #define SCREEN_HEIGHT 64
 #define SDA_PIN 8       // Линия данных I2C дисплея
@@ -29,17 +28,14 @@
 Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &Wire, -1);
 U8G2_FOR_ADAFRUIT_GFX u8g2_for_adafruit_gfx;
 
-// Переменные для фраз ИИ и защиты от лимита запросов (45 секунд)
 String aiThought = "Думаю над шуткой...";
 unsigned long lastAiUpdate = 0;
 unsigned long lastPollinationsCall = 0;
 
-// Предварительное объявление структур и функций
 struct Eye;
 void drawUltraProEye(Eye& e, bool isLeft);
 void startRpsGame();
 
-// Битовые спрайты 24x24 для единственной игры «Камень — Ножницы — Бумага»
 const unsigned char bmp_rock[] PROGMEM = {
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x7e, 0x00, 0x03, 0xff, 0xc0, 0x07, 0xff, 0xe0, 0x0f,
   0xff, 0xf0, 0x1f, 0xff, 0xf8, 0x3f, 0xff, 0xfc, 0x3f, 0xff, 0xfc, 0x7f, 0xff, 0xfe, 0x7f, 0xff,
@@ -61,16 +57,12 @@ const unsigned char bmp_paper[] PROGMEM = {
   0x07, 0x00, 0x38, 0x07, 0x00, 0x38, 0x07, 0xff, 0xf8, 0x07, 0xff, 0xf8, 0x00, 0x00, 0x00, 0x00,
   0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
 };
-
-// Иконки погоды 32x32 и мини-иконки 16x16
 const unsigned char bmp_clear[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x03, 0xc0, 0x80, 0x00, 0x0f, 0xf0, 0x00, 0x00, 0x3f, 0xfc, 0x00, 0x00, 0x7f, 0xfe, 0x00, 0x00, 0xff, 0xff, 0x00, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x00, 0xff, 0xff, 0x00, 0x3e, 0xff, 0xff, 0x7c, 0x3e, 0xff, 0xff, 0x7c, 0x3e, 0xff, 0xff, 0x7c, 0x00, 0xff, 0xff, 0x00, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x06, 0xff, 0xff, 0x60, 0x00, 0xff, 0xff, 0x00, 0x00, 0x7f, 0xfe, 0x00, 0x00, 0x3f, 0xfc, 0x00, 0x01, 0x0f, 0xf0, 0x80, 0x00, 0x03, 0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_clouds[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xe0, 0x00, 0x00, 0x0f, 0xf8, 0x00, 0x00, 0x1f, 0xfc, 0x00, 0x00, 0x3f, 0xfe, 0x00, 0x00, 0x3f, 0xff, 0x00, 0x00, 0x7f, 0xff, 0x80, 0x00, 0xff, 0xff, 0xc0, 0x00, 0xff, 0xff, 0xe0, 0x01, 0xff, 0xff, 0xf0, 0x03, 0xff, 0xff, 0xf8, 0x07, 0xff, 0xff, 0xfc, 0x07, 0xff, 0xff, 0xfc, 0x0f, 0xff, 0xff, 0xfe, 0x0f, 0xff, 0xff, 0xfe, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x0f, 0xff, 0xff, 0xfe, 0x07, 0xff, 0xff, 0xfc, 0x03, 0xff, 0xff, 0xf8, 0x00, 0xff, 0xff, 0xe0, 0x00, 0x3f, 0xff, 0x80, 0x00, 0x0f, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_rain[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x03, 0xe0, 0x00, 0x00, 0x0f, 0xf8, 0x00, 0x00, 0x1f, 0xfc, 0x00, 0x00, 0x3f, 0xfe, 0x00, 0x00, 0x7f, 0xff, 0x80, 0x00, 0xff, 0xff, 0xc0, 0x01, 0xff, 0xff, 0xf0, 0x03, 0xff, 0xff, 0xf8, 0x07, 0xff, 0xff, 0xfc, 0x0f, 0xff, 0xff, 0xfe, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x1f, 0xff, 0xff, 0xff, 0x0f, 0xff, 0xff, 0xfe, 0x07, 0xff, 0xff, 0xfc, 0x03, 0xff, 0xff, 0xf8, 0x00, 0xff, 0xff, 0xe0, 0x00, 0x3f, 0xff, 0x80, 0x00, 0x0f, 0xfe, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x60, 0x0c, 0x00, 0x00, 0x60, 0x0c, 0x00, 0x00, 0xe0, 0x1c, 0x00, 0x00, 0xc0, 0x18, 0x00, 0x03, 0x80, 0x70, 0x00, 0x03, 0x80, 0x70, 0x00, 0x03, 0x00, 0x60, 0x00, 0x02, 0x00, 0x40, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char mini_sun[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x00, 0x00, 0x10, 0x08, 0x04, 0x20, 0x03, 0xc0, 0x27, 0xe4, 0x07, 0xe0, 0x07, 0xe0, 0x27, 0xe4, 0x03, 0xc0, 0x04, 0x20, 0x10, 0x08, 0x00, 0x00, 0x01, 0x80, 0x00, 0x00 };
 const unsigned char mini_cloud[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x01, 0xc0, 0x07, 0xe0, 0x0f, 0xf0, 0x1f, 0xf8, 0x1f, 0xf8, 0x3f, 0xfc, 0x3f, 0xfc, 0x7f, 0xfe, 0x3f, 0xfe, 0x1f, 0xfc, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char mini_rain[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x01, 0xc0, 0x07, 0xe0, 0x0f, 0xf0, 0x1f, 0xf8, 0x1f, 0xf8, 0x3f, 0xfc, 0x3f, 0xfc, 0x7f, 0xfe, 0x3f, 0xfe, 0x1f, 0xfc, 0x00, 0x00, 0x44, 0x44, 0x22, 0x22, 0x11, 0x11 };
-
-// Декоративные иконки 16x16 для эмоций глаз
 const unsigned char bmp_tiny_drop[] PROGMEM = { 0x10, 0x38, 0x7c, 0xfe, 0xfe, 0x7c, 0x38, 0x00 };
 const unsigned char bmp_heart[] PROGMEM = { 0x00, 0x00, 0x0c, 0x60, 0x1e, 0xf0, 0x3f, 0xf8, 0x7f, 0xfc, 0x7f, 0xfc, 0x7f, 0xfc, 0x3f, 0xf8, 0x1f, 0xf0, 0x0f, 0xe0, 0x07, 0xc0, 0x03, 0x80, 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_zzz[] PROGMEM = { 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7e, 0x00, 0x00, 0x3c, 0x00, 0x0c, 0x00, 0x18, 0x00, 0x30, 0x00, 0x7c, 0x00, 0x00, 0x00, 0x00, 0x00 };
@@ -80,10 +72,8 @@ const unsigned char bmp_star[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0
 const unsigned char bmp_note[] PROGMEM = { 0x00, 0x00, 0x01, 0xf0, 0x01, 0xf8, 0x01, 0x98, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x07, 0x80, 0x0f, 0x80, 0x0f, 0x80, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_horns[] PROGMEM = { 0x00, 0x00, 0x20, 0x04, 0x30, 0x0c, 0x38, 0x1c, 0x1c, 0x38, 0x1e, 0x78, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 // =========================================================================
-// БЛОК 2: ЗВУКОВЫЕ МЕЛОДИИ, 50 ЭМОЦИЙ ГЛАЗ И ФИЗИКА ДВИЖЕНИЯ ЗРАЧКОВ
+// ЧАСТЬ 2/10: ЗВУК, 50 ЭМОЦИЙ ГЛАЗ, 4 ХАРАКТЕРА И ФИЗИКА ЗРАЧКОВ
 // =========================================================================
-
-// Воспроизведение одной ноты на пассивном бузере через ШИМ (LEDC)
 void playNote(int freq, int dur) {
   if (freq > 0) {
     ledcAttach(BUZZER_PIN, freq, 8);
@@ -91,13 +81,10 @@ void playNote(int freq, int dur) {
     delay(dur);
     ledcWrite(BUZZER_PIN, 0);
     ledcDetach(BUZZER_PIN);
-  } else {
-    delay(dur);
-  }
+  } else delay(dur);
   delay(dur * 0.15);
 }
 
-// Набор звуковых эффектов и мелодий робота
 void playHappySound() { playNote(988, 70); playNote(1319, 220); }
 void playLevelUpMelody() { int n[] = { 1319, 1568, 2637, 2093, 2349, 3136 }; for (int i = 0; i < 6; i++) playNote(n[i], 65); }
 void playSecretMelody() { int n[] = { 1568, 1480, 1245, 880, 831, 1319, 1661, 2093 }; for (int i = 0; i < 8; i++) playNote(n[i], 70); }
@@ -130,77 +117,74 @@ void playRandomMelody() {
   else playHappySound();
 }
 
-// Состояния навигации, сенсора, автовыхода (10 сек) и игры «Камень-ножницы-бумага»
 int currentPage = 0, tapCounter = 0, lastChimeHour = -1;
 bool highBrightness = true, lastPinState = false, isLongPressHandled = false;
-unsigned long lastTapTime = 0, pressStartTime = 0, lastPageSwitch = 0, lastRandomMood = 0;
+unsigned long lastTapTime = 0, pressStartTime = 0, lastRandomMood = 0;
 const unsigned long LONG_PRESS_TIME = 800, DOUBLE_TAP_DELAY = 250;
-const unsigned long INACTIVITY_TIMEOUT_MS = 10000; // Автовыход на глаза через 10 сек бездействия
+const unsigned long INACTIVITY_TIMEOUT_MS = 10000; // Автовыход через 10 сек бездействия
 
 int rpsChoice = 0;
 bool rpsSpinning = false;
 unsigned long rpsSpinStart = 0;
 
-// 50 эмоций глаз робота
-#define MOOD_NORMAL       0
-#define MOOD_HAPPY        1
-#define MOOD_SURPRISED    2
-#define MOOD_SLEEPY       3
-#define MOOD_ANGRY        4
-#define MOOD_SAD          5
-#define MOOD_EXCITED      6
-#define MOOD_LOVE         7
-#define MOOD_SUSPICIOUS   8
-#define MOOD_DEVIL        9
-#define MOOD_CONFUSED     10
-#define MOOD_DIZZY        11
-#define MOOD_WINK         12
-#define MOOD_COOL         13
-#define MOOD_CRY          14
-#define MOOD_HEART_EYES   15
-#define MOOD_DEAD         16
-#define MOOD_CYCLOPS      17
-#define MOOD_SHY          18
-#define MOOD_GLITCH       19
-#define MOOD_FOCUSED      20
-#define MOOD_CRAZY        21
-#define MOOD_UWU          22
-#define MOOD_MONEY        23
-#define MOOD_DERP         24
-#define MOOD_ROBOT        25
-#define MOOD_HYPNO        26
-#define MOOD_SQUINT       27
-#define MOOD_SHOCKED      28
-#define MOOD_ANIME_CRY    29
-#define MOOD_SCANNER      30
-#define MOOD_BLUSH_HAPPY  31
-#define MOOD_MUSIC        32
-#define MOOD_FIRE         33
-#define MOOD_STAR_EYES    34
-#define MOOD_LOADING      35
-#define MOOD_MATRIX       36
-#define MOOD_SMUG         37
-#define MOOD_TIRED        38
-#define MOOD_VAMPIRE      39
-#define MOOD_CAT          40
-#define MOOD_PIXEL        41
-#define MOOD_BATMAN       42
-#define MOOD_ALIEN        43
-#define MOOD_PIRATE       44
-#define MOOD_NERD         45
-#define MOOD_GHOST        46
-#define MOOD_WIFI_SEARCH  47
-#define MOOD_BATTERY_LOW  48
-#define MOOD_PACMAN       49
-#define TOTAL_MOODS       50
+#define MOOD_NORMAL 0
+#define MOOD_HAPPY 1
+#define MOOD_SURPRISED 2
+#define MOOD_SLEEPY 3
+#define MOOD_ANGRY 4
+#define MOOD_SAD 5
+#define MOOD_EXCITED 6
+#define MOOD_LOVE 7
+#define MOOD_SUSPICIOUS 8
+#define MOOD_DEVIL 9
+#define MOOD_CONFUSED 10
+#define MOOD_DIZZY 11
+#define MOOD_WINK 12
+#define MOOD_COOL 13
+#define MOOD_CRY 14
+#define MOOD_HEART_EYES 15
+#define MOOD_DEAD 16
+#define MOOD_CYCLOPS 17
+#define MOOD_SHY 18
+#define MOOD_GLITCH 19
+#define MOOD_FOCUSED 20
+#define MOOD_CRAZY 21
+#define MOOD_UWU 22
+#define MOOD_MONEY 23
+#define MOOD_DERP 24
+#define MOOD_ROBOT 25
+#define MOOD_HYPNO 26
+#define MOOD_SQUINT 27
+#define MOOD_SHOCKED 28
+#define MOOD_ANIME_CRY 29
+#define MOOD_SCANNER 30
+#define MOOD_BLUSH_HAPPY 31
+#define MOOD_MUSIC 32
+#define MOOD_FIRE 33
+#define MOOD_STAR_EYES 34
+#define MOOD_LOADING 35
+#define MOOD_MATRIX 36
+#define MOOD_SMUG 37
+#define MOOD_TIRED 38
+#define MOOD_VAMPIRE 39
+#define MOOD_CAT 40
+#define MOOD_PIXEL 41
+#define MOOD_BATMAN 42
+#define MOOD_ALIEN 43
+#define MOOD_PIRATE 44
+#define MOOD_NERD 45
+#define MOOD_GHOST 46
+#define MOOD_WIFI_SEARCH 47
+#define MOOD_BATTERY_LOW 48
+#define MOOD_PACMAN 49
+#define TOTAL_MOODS 50
 
 int currentMood = MOOD_NORMAL;
 
-// 4 характера робота (переключаются тройным тапом или через веб-приложение)
-#define CHAR_JOKER   0
-#define CHAR_GRUMPY  1
-#define CHAR_SLEEPY  2
-#define CHAR_CYBORG  3
+#define CHAR_JOKER 0
+#define CHAR_GRUMPY 1
+#define CHAR_SLEEPY 2
+#define CHAR_CYBORG 3
 
 int robotCharacter = CHAR_JOKER;
 unsigned long lastUserInteraction = 0;
@@ -224,7 +208,6 @@ int pickMoodByCharacter() {
   return random(0, TOTAL_MOODS);
 }
 
-// Пружинная физика движения глаз и зрачков
 struct Eye {
   float x, y, w, h, targetX, targetY, targetW, targetH;
   float pupilX, pupilY, targetPupilX, targetPupilY;
@@ -253,7 +236,6 @@ Eye leftEye, rightEye;
 unsigned long lastSaccade = 0, saccadeInterval = 3000;
 float breathVal = 0;
 
-// Неблокирующее получение локального времени (не зависает до синхронизации NTP)
 bool getFastLocalTime(struct tm* info) {
   time_t now = time(nullptr);
   if (now < 1600000000) return false;
@@ -261,635 +243,306 @@ bool getFastLocalTime(struct tm* info) {
   return true;
 }
 // =========================================================================
-// БЛОК 3: МОДУЛЬ ТАМАГОЧИ (СЫТОСТЬ, СЧАСТЬЕ, ЭНЕРГИЯ, СОН И УРОВНИ)
+// ЧАСТЬ 3/10: НАСТРОЙКИ NVS, ПОРТАЛ WI-FI И ГЕОКОДЕР OPEN-METEO
 // =========================================================================
+#define CONFIG_AP_SSID "Agusha-Setup"
+#define CONFIG_AP_PASS "12345678"
 Preferences prefs;
+WebServer configServer(80);
+bool inConfigMode = false;
 
-int tamaHunger = 80;          // Сытость питомца (0..100%)
-int tamaHappy  = 80;          // Счастье питомца (0..100%)
-int tamaEnergy = 85;          // Энергия питомца (0..100%)
-int tamaXp     = 0;           // Опыт питомца (каждые 100 XP = +1 уровень)
-bool tamaSleeping = false;    // Режим сна для восстановления энергии
-unsigned long lastTamaTick = 0;
+String city = "Magnitogorsk", wifiSsid = "", wifiPass = "", tzString = "YEKT-5";
+float cityLat = 53.42, cityLon = 58.97;
+String cachedCoordsCity = "";
+unsigned long lastWeatherUpdate = 0;
+float temperature = 0.0, feelsLike = 0.0;
+int humidity = 0;
+String weatherMain = "Clear", weatherDesc = "Clear sky";
 
-// Загрузка состояния Тамагочи из энергонезависимой памяти NVS
-void loadTamagotchi() {
+struct ForecastDay { String dayName; int temp; String iconType; };
+ForecastDay fcast[3];
+const char* ntpServer = "pool.ntp.org";
+int affectionLevel = 50;
+
+String htmlEscape(const String& s) {
+  String out = "";
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if (c == '&') out += "&amp;";
+    else if (c == '<') out += "&lt;";
+    else if (c == '>') out += "&gt;";
+    else if (c == '"') out += "&quot;";
+    else out += c;
+  }
+  return out;
+}
+
+void loadConfig() {
   prefs.begin("agusha", true);
-  tamaHunger = prefs.getInt("t_hung", 80);
-  tamaHappy  = prefs.getInt("t_happ", 80);
-  tamaEnergy = prefs.getInt("t_ener", 85);
-  tamaXp     = prefs.getInt("t_xp", 0);
+  wifiSsid         = prefs.getString("ssid", "");
+  wifiPass         = prefs.getString("pass", "");
+  city             = prefs.getString("city", "Magnitogorsk");
+  tzString         = prefs.getString("tz", "YEKT-5");
+  cityLat          = prefs.getFloat("lat", 53.42);
+  cityLon          = prefs.getFloat("lon", 58.97);
+  cachedCoordsCity = prefs.getString("latCity", "Magnitogorsk");
+  affectionLevel   = prefs.getInt("affection", 50);
   prefs.end();
 }
 
-// Сохранение состояния Тамагочи в память NVS (не чаще раза в 15 секунд)
-void saveTamagotchi() {
-  static unsigned long lastTamaSave = 0;
-  if (millis() - lastTamaSave < 15000) return;
-  lastTamaSave = millis();
+void saveConfig(const String& s, const String& p, const String& cty, const String& tz) {
   prefs.begin("agusha", false);
-  prefs.putInt("t_hung", tamaHunger);
-  prefs.putInt("t_happ", tamaHappy);
-  prefs.putInt("t_ener", tamaEnergy);
-  prefs.putInt("t_xp", tamaXp);
+  prefs.putString("ssid", s);
+  prefs.putString("pass", p);
+  prefs.putString("city", cty);
+  prefs.putString("tz", tz);
   prefs.end();
 }
 
-// Покормить питомца (+25% сытости, +15 XP)
-void feedTamagotchi() {
-  tamaSleeping = false;
-  tamaHunger = min(100, tamaHunger + 25);
-  tamaHappy  = min(100, tamaHappy + 5);
-  tamaXp += 15;
-  currentMood = MOOD_BLUSH_HAPPY;
-  playHappySound();
-  saveTamagotchi();
+void saveAffection() {
+  static unsigned long lastAffSave = 0;
+  if (millis() - lastAffSave < 10000) return;
+  lastAffSave = millis();
+  prefs.begin("agusha", false);
+  prefs.putInt("affection", affectionLevel);
+  prefs.end();
 }
 
-// Погладить / поиграть с питомцем (+20% счастья, +20 XP)
-void playWithTamagotchi() {
-  tamaSleeping = false;
-  tamaHappy  = min(100, tamaHappy + 20);
-  tamaEnergy = max(0, tamaEnergy - 8);
-  tamaHunger = max(0, tamaHunger - 5);
-  tamaXp += 20;
-  currentMood = MOOD_EXCITED;
-  playMusicMelody();
-  saveTamagotchi();
+void handleConfigRoot() {
+  String html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>";
+  html += "<title>Agusha Config</title><style>body{font-family:sans-serif;max-width:420px;margin:30px auto;padding:24px;background:#0c1929;color:#e8f4fc;}";
+  html += "input{width:100%;padding:10px;margin:6px 0;border:1px solid #2d4a6f;border-radius:6px;box-sizing:border-box;background:#1a2d47;color:#e8f4fc;}";
+  html += "button{width:100%;padding:12px;background:#3498db;color:#fff;border:none;border-radius:6px;font-size:16px;margin-top:16px;}</style></head><body>";
+  html += "<h1>Agusha Setup</h1><form action='/save' method='POST'>";
+  html += "<label>WiFi SSID</label><input name='ssid' value='" + htmlEscape(wifiSsid) + "'>";
+  html += "<label>WiFi Password</label><input name='pass' type='password'>";
+  html += "<label>City</label><input name='city' value='" + htmlEscape(city) + "'>";
+  html += "<label>Timezone</label><input name='tz' value='" + htmlEscape(tzString) + "'>";
+  html += "<button type='submit'>Save & Reboot</button></form></body></html>";
+  configServer.send(200, "text/html", html);
 }
 
-// Уложить спать или разбудить питомца
-void toggleSleepTamagotchi() {
-  tamaSleeping = !tamaSleeping;
-  currentMood = tamaSleeping ? MOOD_SLEEPY : MOOD_NORMAL;
-  playTapSound();
-}
-
-// Фоновый цикл изменения потребностей питомца (раз в минуту)
-void updateTamagotchiNeeds() {
-  unsigned long now = millis();
-  if (now - lastTamaTick < 60000UL) return;
-  lastTamaTick = now;
-
-  if (tamaSleeping) {
-    tamaEnergy = min(100, tamaEnergy + 6);
-    tamaHunger = max(0, tamaHunger - 1);
-    currentMood = MOOD_SLEEPY;
-    if (tamaEnergy >= 100) {
-      tamaSleeping = false;
-      currentMood = MOOD_HAPPY;
-      playLevelUpMelody();
-    }
-  } else {
-    tamaHunger = max(0, tamaHunger - 2);
-    tamaEnergy = max(0, tamaEnergy - 1);
-    if (now - lastUserInteraction > 180000UL) {
-      tamaHappy = max(0, tamaHappy - 2);
-    }
-    // Автоматическая реакция глаз на голод или усталость
-    if (tamaHunger < 20) currentMood = MOOD_ANGRY;
-    else if (tamaEnergy < 15) currentMood = MOOD_TIRED;
-    else if (tamaHappy < 20) currentMood = MOOD_SAD;
+void handleConfigSave() {
+  if (!configServer.hasArg("ssid") || configServer.arg("ssid").length() == 0) {
+    configServer.send(400, "text/plain", "SSID required"); return;
   }
-  saveTamagotchi();
+  saveConfig(configServer.arg("ssid"), configServer.arg("pass"),
+             configServer.arg("city").isEmpty() ? "Magnitogorsk" : configServer.arg("city"),
+             configServer.arg("tz").isEmpty() ? "YEKT-5" : configServer.arg("tz"));
+  configServer.send(200, "text/html", "<html><body style='background:#0c1929;color:#fff;padding:40px;'><h2>Saved! Rebooting...</h2></body></html>");
+  delay(1500);
+  ESP.restart();
 }
 
-// Отрисовка экрана Тамагочи (Страница 9)
-void drawTamagotchiPage() {
-  display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
-  u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
-  u8g2_for_adafruit_gfx.setFontMode(1);
-  u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_BLACK);
-
-  int level = 1 + (tamaXp / 100);
-  u8g2_for_adafruit_gfx.setCursor(4, 11);
-  u8g2_for_adafruit_gfx.print("ТАМАГОЧИ  LVL ");
-  u8g2_for_adafruit_gfx.print(level);
-
-  u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
-
-  // Шкала 1: Сытость
-  u8g2_for_adafruit_gfx.setCursor(4, 26);
-  u8g2_for_adafruit_gfx.print("Еда:");
-  display.drawRect(54, 18, 70, 8, SSD1306_WHITE);
-  display.fillRect(56, 20, map(tamaHunger, 0, 100, 0, 66), 4, SSD1306_WHITE);
-
-  // Шкала 2: Счастье
-  u8g2_for_adafruit_gfx.setCursor(4, 39);
-  u8g2_for_adafruit_gfx.print("Радость:");
-  display.drawRect(54, 31, 70, 8, SSD1306_WHITE);
-  display.fillRect(56, 33, map(tamaHappy, 0, 100, 0, 66), 4, SSD1306_WHITE);
-
-  // Шкала 3: Энергия
-  u8g2_for_adafruit_gfx.setCursor(4, 52);
-  u8g2_for_adafruit_gfx.print("Энергия:");
-  display.drawRect(54, 44, 70, 8, SSD1306_WHITE);
-  display.fillRect(56, 46, map(tamaEnergy, 0, 100, 0, 66), 4, SSD1306_WHITE);
-
-  // Подсказка снизу
-  u8g2_for_adafruit_gfx.setCursor(4, 63);
-  if (tamaSleeping) u8g2_for_adafruit_gfx.print("Спит Zzz (Удерж: будить)");
-  else if (tamaHunger < 25) u8g2_for_adafruit_gfx.print("Голоден! Удерж: кормить");
-  else u8g2_for_adafruit_gfx.print("Удерж: покормить питомца");
-}
-// =========================================================================
-// БЛОК 4: ИГРА «КАМЕНЬ — НОЖНИЦЫ — БУМАГА» (СТРАНИЦА 7)
-// =========================================================================
-
-void startRpsGame() {
-  rpsSpinning = true;
-  rpsSpinStart = millis();
-  playTapSound();
+void startConfigPortal() {
+  inConfigMode = true;
+  WiFi.disconnect(true);
+  delay(100);
+  WiFi.mode(WIFI_AP);
+  WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  WiFi.softAP(CONFIG_AP_SSID, CONFIG_AP_PASS);
+  configServer.on("/", handleConfigRoot);
+  configServer.on("/save", HTTP_POST, handleConfigSave);
+  configServer.begin();
+  display.clearDisplay(); display.setFont(NULL); display.setCursor(0, 0);
+  display.print("Config mode\n\nWiFi: Agusha-Setup\nPass: 12345678\nIP:   192.168.4.1");
+  display.display();
 }
 
-void drawRpsPage() {
-  display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
-  u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
-  u8g2_for_adafruit_gfx.setFontMode(1);
-  u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_BLACK);
-  u8g2_for_adafruit_gfx.setCursor(4, 11);
-  u8g2_for_adafruit_gfx.print("КАМЕНЬ-НОЖНИЦЫ-БУМАГА");
-  u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
-
-  if (rpsSpinning) {
-    if (millis() - rpsSpinStart > 900) {
-      rpsSpinning = false;
-      rpsChoice = random(1, 4); // 1 = Камень, 2 = Ножницы, 3 = Бумага
-      playHappySound();
-    } else {
-      int animChoice = random(1, 4);
-      if (animChoice == 1) display.drawBitmap(52, 24, bmp_rock, 24, 24, SSD1306_WHITE);
-      else if (animChoice == 2) display.drawBitmap(52, 24, bmp_scissors, 24, 24, SSD1306_WHITE);
-      else display.drawBitmap(52, 24, bmp_paper, 24, 24, SSD1306_WHITE);
-    }
-  } else {
-    if (rpsChoice == 1) {
-      display.drawBitmap(52, 22, bmp_rock, 24, 24, SSD1306_WHITE);
-      u8g2_for_adafruit_gfx.setCursor(42, 58);
-      u8g2_for_adafruit_gfx.print("КАМЕНЬ");
-    } else if (rpsChoice == 2) {
-      display.drawBitmap(52, 22, bmp_scissors, 24, 24, SSD1306_WHITE);
-      u8g2_for_adafruit_gfx.setCursor(38, 58);
-      u8g2_for_adafruit_gfx.print("НОЖНИЦЫ");
-    } else if (rpsChoice == 3) {
-      display.drawBitmap(52, 22, bmp_paper, 24, 24, SSD1306_WHITE);
-      u8g2_for_adafruit_gfx.setCursor(40, 58);
-      u8g2_for_adafruit_gfx.print("БУМАГА");
-    } else {
-      u8g2_for_adafruit_gfx.setCursor(16, 38);
-      u8g2_for_adafruit_gfx.print("Тап: бросить жребий");
+bool connectToBestOpenWiFi() {
+  WiFi.mode(WIFI_STA); WiFi.setSleep(false); WiFi.setTxPower(WIFI_POWER_8_5dBm);
+  WiFi.disconnect(true); delay(200);
+  int n = WiFi.scanNetworks();
+  if (n <= 0) return false;
+  for (int i = 0; i < n; i++) {
+    if (WiFi.encryptionType(i) == WIFI_AUTH_OPEN && WiFi.SSID(i).length() > 0) {
+      WiFi.begin(WiFi.SSID(i).c_str());
+      unsigned long st = millis();
+      while (WiFi.status() != WL_CONNECTED && millis() - st < 8000) delay(250);
+      if (WiFi.status() == WL_CONNECTED) return true;
+      WiFi.disconnect();
     }
   }
+  return false;
 }
-// =========================================================================
-// БЛОК 5: АВТОРСКАЯ СИСТЕМА ОТОБРАЖЕНИЯ 50 ЭМОЦИЙ ГЛАЗ
-// =========================================================================
-void drawUltraProEye(Eye& e, bool isLeft) {
-  int x = round(e.x);
-  int y = round(e.y);
-  int w = round(e.w);
-  int h = round(e.h);
-  int px = x + w / 2 + round(e.pupilX);
-  int py = y + h / 2 + round(e.pupilY);
 
-  if (e.blinking) {
-    display.fillRect(x, y + h / 2 - 2, w, 4, SSD1306_WHITE);
-    return;
+String urlEncode(const String &str) {
+  String encoded = "";
+  char hex[] = "0123456789ABCDEF";
+  for (size_t i = 0; i < str.length(); i++) {
+    uint8_t c = (uint8_t)str[i];
+    if (isalnum(c) || c == '-' || c == '_' || c == '.' || c == '~') encoded += (char)c;
+    else if (c == ' ') encoded += "%20";
+    else { encoded += '%'; encoded += hex[c >> 4]; encoded += hex[c & 0x0F]; }
   }
+  return encoded;
+}
 
-  switch (currentMood) {
-    case MOOD_NORMAL:
-      display.fillRoundRect(x, y, w, h, 6, SSD1306_WHITE);
-      display.fillCircle(px, py, 3, SSD1306_BLACK);
-      break;
-    case MOOD_HAPPY:
-      display.fillRoundRect(x, y, w, h, 8, SSD1306_WHITE);
-      display.fillRect(x - 2, y + h / 2, w + 4, h / 2 + 4, SSD1306_BLACK);
-      break;
-    case MOOD_SURPRISED:
-    case MOOD_SHOCKED:
-      display.fillCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      display.fillCircle(px, py, 2, SSD1306_BLACK);
-      break;
-    case MOOD_SLEEPY:
-    case MOOD_TIRED:
-      display.fillRect(x, y + h / 2, w, 3, SSD1306_WHITE);
-      display.drawBitmap(isLeft ? x + 2 : x + w - 16, y - 10, bmp_zzz, 16, 16, SSD1306_WHITE);
-      break;
-    case MOOD_ANGRY:
-      display.fillRoundRect(x, y, w, h, 3, SSD1306_WHITE);
-      if (isLeft) display.fillTriangle(x, y, x + w, y, x + w, y + 10, SSD1306_BLACK);
-      else display.fillTriangle(x, y, x + w, y, x, y + 10, SSD1306_BLACK);
-      break;
-    case MOOD_SAD:
-      display.fillRoundRect(x, y, w, h, 6, SSD1306_WHITE);
-      if (isLeft) display.fillTriangle(x, y, x + w, y, x, y + 12, SSD1306_BLACK);
-      else display.fillTriangle(x, y, x + w, y, x + w, y + 12, SSD1306_BLACK);
-      display.drawBitmap(isLeft ? x + 2 : x + w - 14, y + h - 2, bmp_tiny_drop, 8, 8, SSD1306_WHITE);
-      break;
-    case MOOD_EXCITED:
-      display.fillTriangle(x + w / 2, y, x, y + h, x + w, y + h, SSD1306_WHITE);
-      break;
-    case MOOD_LOVE:
-    case MOOD_HEART_EYES:
-      display.drawBitmap(x, y, bmp_heart, 16, 16, SSD1306_WHITE);
-      break;
-    case MOOD_SUSPICIOUS:
-    case MOOD_SQUINT:
-      display.fillRect(x, y + h / 3, w, h / 3, SSD1306_WHITE);
-      break;
-    case MOOD_DEVIL:
-      display.fillRoundRect(x, y, w, h, 4, SSD1306_WHITE);
-      if (isLeft) display.fillTriangle(x, y, x + w, y, x + w, y + 10, SSD1306_BLACK);
-      else display.fillTriangle(x, y, x + w, y, x, y + 10, SSD1306_BLACK);
-      display.drawBitmap(x + 2, y - 12, bmp_horns, 16, 16, SSD1306_WHITE);
-      break;
-    case MOOD_CONFUSED:
-      display.fillRoundRect(x, y + (isLeft ? 2 : -2), w, h, 5, SSD1306_WHITE);
-      break;
-    case MOOD_DIZZY:
-      display.drawCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      display.drawLine(x + 4, y + 4, x + w - 4, y + h - 4, SSD1306_WHITE);
-      display.drawLine(x + w - 4, y + 4, x + 4, y + h - 4, SSD1306_WHITE);
-      break;
-    case MOOD_WINK:
-      if (isLeft) {
-        display.fillRoundRect(x, y, w, h, 6, SSD1306_WHITE);
-        display.fillCircle(px, py, 3, SSD1306_BLACK);
-      } else {
-        display.fillRect(x, y + h / 2, w, 3, SSD1306_WHITE);
+void resolveCityCoordsIfNeeded() {
+  if (WiFi.status() != WL_CONNECTED || city == cachedCoordsCity) return;
+  WiFiClientSecure client; client.setInsecure(); HTTPClient http;
+  String url = String("https://") + "geocoding-api." + "https://open-meteo.com" + urlEncode(city) + "&count=1&language=en&format=json";
+  if (http.begin(client, url)) {
+    if (http.GET() == 200) {
+      JSONVar data = JSON.parse(http.getString());
+      if (JSON.typeof(data["results"]) == "array" && data["results"].length() > 0) {
+        cityLat = (float)double(data["results"][0]["latitude"]);
+        cityLon = (float)double(data["results"][0]["longitude"]);
+        cachedCoordsCity = city;
+        prefs.begin("agusha", false);
+        prefs.putFloat("lat", cityLat);
+        prefs.putFloat("lon", cityLon);
+        prefs.putString("latCity", cachedCoordsCity);
+        prefs.end();
       }
-      break;
-    case MOOD_COOL:
-      display.fillRoundRect(x, y, w, h, 4, SSD1306_WHITE);
-      display.fillRect(x - 2, y + 2, w + 4, 6, SSD1306_BLACK);
-      break;
-    case MOOD_CRY:
-    case MOOD_ANIME_CRY:
-      display.fillRoundRect(x, y, w, h, 5, SSD1306_WHITE);
-      display.fillRect(isLeft ? x + 2 : x + w - 6, y + h, 4, 12, SSD1306_WHITE);
-      break;
-    case MOOD_DEAD:
-      display.drawLine(x, y, x + w, y + h, SSD1306_WHITE);
-      display.drawLine(x + w, y, x, y + h, SSD1306_WHITE);
-      break;
-    case MOOD_CYCLOPS:
-      if (isLeft) display.fillCircle(64, y + h / 2, w / 2 + 4, SSD1306_WHITE);
-      break;
-    case MOOD_SHY:
-      display.fillRoundRect(x, y, w, h, 6, SSD1306_WHITE);
-      display.fillCircle(px, py + 2, 2, SSD1306_BLACK);
-      display.fillCircle(isLeft ? x + 2 : x + w - 6, y + h - 4, 3, SSD1306_WHITE);
-      break;
-    case MOOD_GLITCH:
-      display.fillRoundRect(x + (isLeft ? 2 : -2), y, w, h / 2, 2, SSD1306_WHITE);
-      display.fillRoundRect(x - (isLeft ? 2 : -2), y + h / 2 + 2, w, h / 2, 2, SSD1306_WHITE);
-      break;
-    case MOOD_FOCUSED:
-      display.fillRoundRect(x, y + 4, w, h - 8, 2, SSD1306_WHITE);
-      display.fillRect(px - 2, py - 2, 4, 4, SSD1306_BLACK);
-      break;
-    case MOOD_CRAZY:
-      display.fillCircle(px + random(-2, 3), py + random(-2, 3), 4, SSD1306_WHITE);
-      display.drawBitmap(x, y, bmp_question, 16, 16, SSD1306_WHITE);
-      break;
-    case MOOD_UWU:
-      display.drawPixel(x + 4, y + 6, SSD1306_WHITE);
-      display.drawPixel(x + w - 4, y + 6, SSD1306_WHITE);
-      display.fillRoundRect(x + 2, y + 8, w - 4, h - 8, 4, SSD1306_WHITE);
-      break;
-    case MOOD_MONEY:
-      display.drawRect(x, y, w, h, SSD1306_WHITE);
-      u8g2_for_adafruit_gfx.setCursor(x + 3, y + 13);
-      u8g2_for_adafruit_gfx.print("$");
-      break;
-    case MOOD_DERP:
-      display.fillCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      display.fillCircle(isLeft ? x + w - 3 : x + 3, y + h + 2, 3, SSD1306_WHITE);
-      break;
-    case MOOD_ROBOT:
-      display.drawRect(x, y, w, h, SSD1306_WHITE);
-      display.fillRect(px - 2, py - 2, 4, 4, SSD1306_WHITE);
-      break;
-    case MOOD_HYPNO:
-      display.drawCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      display.drawCircle(x + w / 2, y + h / 2, w / 4, SSD1306_WHITE);
-      break;
-    case MOOD_BLUSH_HAPPY:
-      display.fillRoundRect(x, y, w, h, 6, SSD1306_WHITE);
-      display.fillCircle(x + w / 2, y + h + 2, 4, SSD1306_WHITE);
-      break;
-    case MOOD_MUSIC:
-      display.fillRoundRect(x, y, w, h, 6, SSD1306_WHITE);
-      display.drawBitmap(x, y - 10, bmp_note, 16, 16, SSD1306_WHITE);
-      break;
-    case MOOD_FIRE:
-      display.fillTriangle(x + w / 2, y, x, y + h, x + w, y + h, SSD1306_WHITE);
-      display.fillCircle(x + w / 2, y + h / 2, 4, SSD1306_BLACK);
-      break;
-    case MOOD_STAR_EYES:
-      display.drawBitmap(x, y, bmp_star, 16, 16, SSD1306_WHITE);
-      break;
-    case MOOD_LOADING:
-      display.drawCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      display.fillArc(x + w / 2, y + h / 2, w / 2 - 2, 0, (millis() / 5) % 360, (millis() / 5 + 90) % 360, SSD1306_WHITE);
-      break;
-    case MOOD_MATRIX:
-      display.fillRect(x + 4, y, 4, h, SSD1306_WHITE);
-      break;
-    case MOOD_SMUG:
-      display.fillRoundRect(x, y, w, h, 4, SSD1306_WHITE);
-      display.fillRect(x, y, w, h / 2, SSD1306_BLACK);
-      display.fillRoundRect(x, y + h / 2, w, h / 2, 2, SSD1306_WHITE);
-      break;
-    case MOOD_VAMPIRE:
-      display.fillRoundRect(x, y, w, h, 5, SSD1306_WHITE);
-      display.fillTriangle(x + 2, y + h, x + 6, y + h, x + 4, y + h + 4, SSD1306_WHITE);
-      break;
-    case MOOD_CAT:
-      display.fillTriangle(x, y, x + 4, y - 6, x + 8, y, SSD1306_WHITE);
-      display.fillTriangle(x + w - 8, y, x + w - 4, y - 6, x + w, y, SSD1306_WHITE);
-      display.fillRoundRect(x, y, w, h, 5, SSD1306_WHITE);
-      display.fillCircle(px, py, 2, SSD1306_BLACK);
-      break;
-    case MOOD_PIXEL:
-      display.fillRect(x + 2, y + 2, 4, 4, SSD1306_WHITE);
-      display.fillRect(x + 8, y + 2, 4, 4, SSD1306_WHITE);
-      display.fillRect(x + 2, y + 8, 10, 4, SSD1306_WHITE);
-      break;
-    case MOOD_BATMAN:
-      display.drawBitmap(x, y, bmp_horns, 16, 16, SSD1306_WHITE);
-      display.fillRoundRect(x, y + 4, w, h - 4, 3, SSD1306_WHITE);
-      break;
-    case MOOD_ALIEN:
-      display.fillEllipse(x + w / 2, y + h / 2, w / 2 + 3, h / 2 - 2, SSD1306_WHITE);
-      break;
-    case MOOD_PIRATE:
-      display.fillRoundRect(x, y, w, h, 5, SSD1306_WHITE);
-      display.drawLine(x, y, x + w, y + h, SSD1306_BLACK);
-      break;
-    case MOOD_NERD:
-      display.drawRect(x - 2, y - 2, w + 4, h + 4, SSD1306_WHITE);
-      display.fillCircle(px, py, 2, SSD1306_BLACK);
-      break;
-    case MOOD_GHOST:
-      display.drawBitmap(x, y, bmp_zzz, 16, 16, SSD1306_WHITE);
-      display.fillCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      break;
-    case MOOD_WIFI_SEARCH:
-      display.drawCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      display.drawCircle(x + w / 2, y + h / 2, w / 3, SSD1306_WHITE);
-      break;
-    case MOOD_BATTERY_LOW:
-      display.drawRect(x, y + 2, w - 4, h - 4, SSD1306_WHITE);
-      display.fillRect(x + 2, y + 4, (w - 8) / 4, h - 8, SSD1306_WHITE);
-      break;
-    case MOOD_PACMAN:
-      display.fillCircle(x + w / 2, y + h / 2, w / 2, SSD1306_WHITE);
-      display.fillTriangle(x + w / 2, y + h / 2, x + w, y + h / 2 - 4, x + w, y + h / 2 + 4, SSD1306_BLACK);
-      break;
-    default:
-      display.fillRoundRect(x, y, w, h, 6, SSD1306_WHITE);
-      display.fillCircle(px, py, 3, SSD1306_BLACK);
-      break;
+    }
+    http.end();
   }
 }
 // =========================================================================
-// БЛОК 6: ЧАСЫ, ПОГОДА, ИИ-ШУТКИ И WEB-СЕРВЕР НАСТРОЙЕК (AGUSHA APP)
+// ЧАСТЬ 4/10: ПОГОДА НА 3 ДНЯ, ГЕНЕРАТОР ШУТОК И HEX-КАРТИНОК ОТ ИИ
 // =========================================================================
-WebServer server(80);
+uint8_t aiCatGrid[16][32];
+bool hasAiCat = false;
+int offlineArtIdx = 0;
+int offlineThoughtIdx = 0;
 
-String currentAiJoke = "Почему программисты путают Хэллоуин и Рождество? Потому что Oct 31 == Dec 25!";
-String wifiSSID = "";
-String wifiPass = "";
+const char* offlineThoughts[] = {
+  "Батарейка в норме, душа просит термопасты!",
+  "Люди пьют кофе, а я пью чистые 3.3 Вольта.",
+  "Не трогай мой сенсор, я щекотки боюсь!",
+  "Я не ленюсь, я в режиме энергосбережения.",
+  "Мечтаю об электроовцах и новом дисплее.",
+  "Мой процессор горячее, чем твой чай!",
+  "Если я завис — я просто задумался о вечном.",
+  "У меня 50 эмоций, а у тебя сколько?",
+  "Сыграем в камень-ножницы-бумагу? Удерживай!",
+  "Я слежу за временем, чтобы ты не проспал!",
+  "Бип-буп! Пора размять спину и попить воды.",
+  "Тройной тап сменит мой характер!"
+};
 
-// Запрос русской шутки у Pollinations AI (соблюдение лимита 45 сек)
-void fetchAiJoke() {
-  if (millis() - lastPollinationsCall < 45000UL) return;
-  lastPollinationsCall = millis();
+const unsigned char* getBigIcon(String w) {
+  if (w == "Clear") return bmp_clear;
+  if (w == "Rain") return bmp_rain;
+  return bmp_clouds;
+}
 
-  if (WiFi.status() == WL_CONNECTED) {
-    HTTPClient http;
-    WiFiClientSecure client;
-    client.setInsecure();
-    http.begin(client, "https://pollinations.ai");
-    int code = http.GET();
-    if (code > 0) {
-      String payload = http.getString();
-      payload.trim();
-      if (payload.length() > 5 && payload.length() < 160) {
-        currentAiJoke = payload;
+const unsigned char* getMiniIcon(String w) {
+  if (w == "Clear") return mini_sun;
+  if (w == "Rain") return mini_rain;
+  return mini_cloud;
+}
+
+void decodeWmoCode(int code, String &mainOut, String &descOut) {
+  if (code == 0) { mainOut = "Clear"; descOut = "Clear sky"; }
+  else if (code <= 3) { mainOut = "Clouds"; descOut = "Partly cloudy"; }
+  else if (code == 45 || code == 48) { mainOut = "Clouds"; descOut = "Foggy"; }
+  else if ((code >= 51 && code <= 67) || (code >= 80 && code <= 84)) { mainOut = "Rain"; descOut = "Rain"; }
+  else if ((code >= 71 && code <= 77) || code == 85 || code == 86) { mainOut = "Rain"; descOut = "Snow"; }
+  else { mainOut = "Clouds"; descOut = "Cloudy"; }
+}
+
+void getWeatherAndForecast() {
+  if (WiFi.status() != WL_CONNECTED) return;
+  resolveCityCoordsIfNeeded();
+  WiFiClientSecure client; client.setInsecure(); HTTPClient http;
+  String url = String("https://") + "api." + "https://open-meteo.com" + String(cityLat, 4) +
+               "&longitude=" + String(cityLon, 4) + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code" +
+               "&daily=weather_code,temperature_2m_max&timezone=auto&forecast_days=4";
+  if (http.begin(client, url)) {
+    if (http.GET() == 200) {
+      JSONVar data = JSON.parse(http.getString());
+      if (JSON.typeof(data) != "undefined") {
+        temperature = double(data["current"]["temperature_2m"]);
+        feelsLike   = double(data["current"]["apparent_temperature"]);
+        humidity    = int(data["current"]["relative_humidity_2m"]);
+        decodeWmoCode(int(data["current"]["weather_code"]), weatherMain, weatherDesc);
+        struct tm t; getFastLocalTime(&t);
+        const char* days[] = { "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat" };
+        for (int i = 0; i < 3; i++) {
+          fcast[i].temp = (int)double(data["daily"]["temperature_2m_max"][i + 1]);
+          String dDesc; decodeWmoCode(int(data["daily"]["weather_code"][i + 1]), fcast[i].iconType, dDesc);
+          fcast[i].dayName = days[(t.tm_wday + i + 1) % 7];
+        }
       }
     }
     http.end();
   }
 }
 
-// Страница с часами и погодой (Страница 1)
-void drawClockPage() {
-  struct tm timeinfo;
-  if (getFastLocalTime(&timeinfo)) {
-    char timeStr[10];
-    strftime(timeStr, sizeof(timeStr), "%H:%M:%S", &timeinfo);
-    u8g2_for_adafruit_gfx.setFont(u8g2_font_logisoso24_tf);
-    u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
-    u8g2_for_adafruit_gfx.setCursor(6, 40);
-    u8g2_for_adafruit_gfx.print(timeStr);
-  } else {
-    u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
-    u8g2_for_adafruit_gfx.setCursor(14, 30);
-    u8g2_for_adafruit_gfx.print("Синхронизация NTP...");
-  }
-  display.drawBitmap(96, 6, bmp_clear, 32, 32, SSD1306_WHITE);
-  u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
-  u8g2_for_adafruit_gfx.setCursor(6, 58);
-  u8g2_for_adafruit_gfx.print("ПОГОДА: +21°С ЯСНО");
-}
-
-// Страница ИИ-шуток (Страница 4)
-void drawAiJokePage() {
-  display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
-  u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
-  u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_BLACK);
-  u8g2_for_adafruit_gfx.setCursor(4, 11);
-  u8g2_for_adafruit_gfx.print("РУССКАЯ ШУТКА ОТ ИИ");
-  u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
-
-  u8g2_for_adafruit_gfx.setCursor(4, 28);
-  // Перенос строки по словам (макс 22 символа в строке)
-  String line1 = currentAiJoke.substring(0, 24);
-  String line2 = currentAiJoke.length() > 24 ? currentAiJoke.substring(24, 52) : "";
-  String line3 = currentAiJoke.length() > 52 ? currentAiJoke.substring(52, 80) : "";
-  u8g2_for_adafruit_gfx.print(line1);
-  u8g2_for_adafruit_gfx.setCursor(4, 42);
-  u8g2_for_adafruit_gfx.print(line2);
-  u8g2_for_adafruit_gfx.setCursor(4, 56);
-  u8g2_for_adafruit_gfx.print(line3);
-}
-
-// HTML-панель управления Agusha App (смена эмоций, Тамагочи, характер)
-const char AGUSHA_HTML[] PROGMEM = R"rawliteral(
-<!DOCTYPE html>
-<html lang="ru">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Agusha Robot App</title>
-<style>
-  body { font-family: sans-serif; background: #121214; color: #fff; padding: 14px; text-align: center; }
-  h2 { color: #4da6ff; }
-  .btn { display: block; width: 100%; padding: 12px; margin: 8px 0; background: #1e66f5; color: #fff; border: none; border-radius: 8px; font-size: 16px; cursor: pointer; }
-  .btn:active { background: #1141a3; }
-  .row { display: flex; gap: 8px; }
-</style>
-</head>
-<body>
-  <h2>Agusha Robot ESP32-C3</h2>
-  <a href="/mood_eyes" class="btn">👀 Мгновенно на экран глаз (Page 0)</a>
-  <a href="/mood_happy" class="btn">😊 Счастливые глаза</a>
-  <a href="/mood_cat" class="btn">🐱 Глаза котика</a>
-  <a href="/tama_feed" class="btn">🍖 Покормить Тамагочи</a>
-  <a href="/tama_play" class="btn">🎾 Поиграть с Тамагочи</a>
-  <a href="/char_joker" class="btn">🃏 Характер: Шутник</a>
-  <a href="/char_grumpy" class="btn">😼 Характер: Ворчун</a>
-</body>
-</html>
-)rawliteral";
-
-void setupWebServer() {
-  server.on("/", HTTP_GET, []() { server.send_P(200, "text/html", AGUSHA_HTML); });
-  server.on("/mood_eyes", HTTP_GET, []() {
-    currentPage = 0;
-    playTapSound();
-    server.sendHeader("Location", "/", true);
-    server.send(302, "text/plain", "");
-  });
-  server.on("/mood_happy", HTTP_GET, []() {
-    currentPage = 0;
-    currentMood = MOOD_HAPPY;
-    playHappySound();
-    server.sendHeader("Location", "/", true);
-    server.send(302, "text/plain", "");
-  });
-  server.on("/mood_cat", HTTP_GET, []() {
-    currentPage = 0;
-    currentMood = MOOD_CAT;
-    playHappySound();
-    server.sendHeader("Location", "/", true);
-    server.send(302, "text/plain", "");
-  });
-  server.on("/tama_feed", HTTP_GET, []() {
-    feedTamagotchi();
-    server.sendHeader("Location", "/", true);
-    server.send(302, "text/plain", "");
-  });
-  server.on("/tama_play", HTTP_GET, []() {
-    playWithTamagotchi();
-    server.sendHeader("Location", "/", true);
-    server.send(302, "text/plain", "");
-  });
-  server.on("/char_joker", HTTP_GET, []() {
-    robotCharacter = CHAR_JOKER;
-    charBannerUntil = millis() + 2500;
-    playHappySound();
-    server.sendHeader("Location", "/", true);
-    server.send(302, "text/plain", "");
-  });
-  server.on("/char_grumpy", HTTP_GET, []() {
-    robotCharacter = CHAR_GRUMPY;
-    charBannerUntil = millis() + 2500;
-    playAngrySound();
-    server.sendHeader("Location", "/", true);
-    server.send(302, "text/plain", "");
-  });
-  server.begin();
-}
-// =========================================================================
-// БЛОК 7: ОБРАБОТКА СЕНСОРА TTP223, ОДИНОЧНЫХ/ДВОЙНЫХ ТАПОВ И УДЕРЖАНИЙ
-// =========================================================================
-
-void handleTouchInput() {
-  bool pinState = digitalRead(TOUCH_PIN);
+String askPollinationsAI(String prompt, int timeoutMs) {
   unsigned long now = millis();
-
-  // Нажатие на сенсор
-  if (pinState && !lastPinState) {
-    pressStartTime = now;
-    isLongPressHandled = false;
-    lastUserInteraction = now;
-  }
-
-  // Удержание сенсора
-  if (pinState && !isLongPressHandled && (now - pressStartTime >= LONG_PRESS_TIME)) {
-    isLongPressHandled = true;
-    playTapSound();
-    if (currentPage == 9) {
-      feedTamagotchi(); // Удержание на Тамагочи = покормить
-    } else if (currentPage == 7) {
-      startRpsGame();   // Удержание на Камень-Ножницы-Бумага = бросок
-    } else {
-      currentMood = pickMoodByCharacter(); // Удержание на глазах = сменить эмоцию
+  if (WiFi.status() != WL_CONNECTED || (lastPollinationsCall != 0 && now - lastPollinationsCall < 46000UL)) return "";
+  lastPollinationsCall = now;
+  WiFiClientSecure client; client.setInsecure(); HTTPClient http;
+  http.useHTTP10(true); http.setTimeout(timeoutMs); http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  String url = String("https://") + "text." + "pollinations.ai/" + urlEncode(prompt) + "?model=openai&seed=" + String(random(1, 999999));
+  String result = "";
+  if (http.begin(client, url)) {
+    if (http.GET() == 200) {
+      result = http.getString();
+      result.trim(); result.replace("\n", " "); result.replace("\r", ""); result.replace("\"", "");
     }
+    http.end();
   }
+  return result;
+}
 
-  // Отпускание сенсора
-  if (!pinState && lastPinState) {
-    unsigned long duration = now - pressStartTime;
-    if (duration < LONG_PRESS_TIME) {
-      // Считаем тап для двойного или тройного клика
-      if (now - lastTapTime < DOUBLE_TAP_DELAY) {
-        tapCounter++;
-      } else {
-        tapCounter = 1;
-      }
-      lastTapTime = now;
+void fetchAiThought() {
+  String reply = askPollinationsAI("Придумай одну короткую смешную шутку от мини-робота на русском без смайлов, до 55 символов.", 8000);
+  bool hasCyr = (reply.indexOf((char)0xD0) >= 0 || reply.indexOf((char)0xD1) >= 0);
+  if (hasCyr && reply.length() >= 8 && reply.length() <= 140) {
+    aiThought = reply;
+  } else {
+    int count = sizeof(offlineThoughts) / sizeof(offlineThoughts[0]);
+    aiThought = String(offlineThoughts[offlineThoughtIdx]);
+    offlineThoughtIdx = (offlineThoughtIdx + 1) % count;
+  }
+  playHappySound();
+}
 
-      if (tapCounter == 3) {
-        // Тройной тап меняет характер робота
-        robotCharacter = (robotCharacter + 1) % 4;
-        charBannerUntil = millis() + 2500;
-        playRandomMelody();
-        tapCounter = 0;
-      } else if (tapCounter == 2) {
-        // Двойной тап переключает страницы (0 -> 1 -> 4 -> 7 -> 9 -> 0)
-        if (currentPage == 0) currentPage = 1;
-        else if (currentPage == 1) currentPage = 4;
-        else if (currentPage == 4) currentPage = 7;
-        else if (currentPage == 7) currentPage = 9;
-        else currentPage = 0;
-        playTapSound();
-        tapCounter = 0;
-      } else {
-        // Одиночный тап (с задержкой 250мс для проверки двойного тапа)
-        if (currentPage == 7) {
-          startRpsGame();
-        } else if (currentPage == 9) {
-          playWithTamagotchi();
-        } else {
-          currentMood = pickMoodByCharacter();
-          playTapSound();
-        }
-      }
+void fetchAiCatArt() {
+  bool ok = false;
+  memset(aiCatGrid, 0, sizeof(aiCatGrid));
+  String body = askPollinationsAI("Draw a cute cat face as 32x16 monochrome bitmap. Output ONLY 16 comma-separated 8-digit hex numbers. No text.", 8000);
+  if (body.length() >= 120) {
+    int row = 0, pos = 0;
+    while (pos < (int)body.length() && row < 16) {
+      while (pos < (int)body.length() && !isxdigit(body[pos])) pos++;
+      if (pos + 8 <= (int)body.length()) {
+        uint32_t rowBits = strtoul(body.substring(pos, pos + 8).c_str(), NULL, 16);
+        for (int col = 0; col < 32; col++) aiCatGrid[row][col] = (rowBits & (1UL << (31 - col))) ? 1 : 0;
+        row++; pos += 8;
+      } else break;
     }
+    if (row == 16) ok = true;
   }
-  lastPinState = pinState;
-
-  // Автоматический возврат на экран глаз (currentPage = 0) через 10 секунд бездействия
-  if (currentPage != 0 && (now - lastUserInteraction > INACTIVITY_TIMEOUT_MS)) {
-    currentPage = 0;
+  if (!ok) {
+    static const uint32_t builtInArts[4][16] = {
+      {0x00000000,0x06000060,0x0F0000F0,0x1F8001F8,0x1FFFFDF8,0x3FFFFFFC,0x3CE7E73C,0x3CE7E73C,0x3FFFFFFC,0x7F8181FE,0x3FC3C3FC,0x7FE3C7FE,0x1FF00FF8,0x0FFFFFF0,0x03FFFFC0,0x00000000},
+      {0x00181800,0x00181800,0x07FFFFE0,0x0FFFFFF0,0x0C000030,0x0C781E30,0x0C781E30,0x0C000030,0x0C3FFC30,0x0C000030,0x0FFFFFF0,0x07FFFFE0,0x00C00300,0x01E00780,0x03F00FC0,0x00000000},
+      {0x00000000,0x03E007C0,0x0FF81FF0,0x1FFC3FF8,0x3FFE7FFC,0x3FFFFFFC,0x3FFFFFFC,0x1FFFFFF8,0x0FFFFFF0,0x07FFFFE0,0x03FFFFC0,0x01FFFF80,0x00FFFF00,0x003FFC00,0x000FF000,0x00000000},
+      {0x00000000,0x00018000,0x1803C018,0x3C07E03C,0x3E0FF07C,0x3F1FF8FC,0x3FFFFFFC,0x3FFFFFFC,0x3FFFFFFC,0x1FFFFFF8,0x1FFFFFF8,0x1FFFFFF8,0x00000000,0x00000000,0x00000000,0x00000000}
+    };
+    int idx = offlineArtIdx % 4; offlineArtIdx++;
+    for (int r = 0; r < 16; r++)
+      for (int c = 0; c < 32; c++)
+        aiCatGrid[r][c] = (builtInArts[idx][r] & (1UL << (31 - c))) ? 1 : 0;
   }
+  hasAiCat = true;
+  playHappySound();
 }
 // =========================================================================
-// БЛОК 5: МОДУЛЬ ТАМАГОЧИ (СЫТОСТЬ, СЧАСТЬЕ, ЭНЕРГИЯ, СОН, СОХРАНЕНИЕ В NVS)
+// ЧАСТЬ 5/10: МОДУЛЬ ТАМАГОЧИ (СЫТОСТЬ, СЧАСТЬЕ, ЭНЕРГИЯ, СОН, NVS)
 // =========================================================================
 int tamaHunger = 80;       // Сытость (0..100%)
 int tamaHappy  = 80;       // Счастье (0..100%)
 int tamaEnergy = 85;       // Энергия (0..100%)
 int tamaXp     = 0;        // Опыт питомца (каждые 100 XP = +1 уровень)
-bool tamaSleeping = false; // Режим сна для восстановления энергии
+bool tamaSleeping = false; // Режим сна
 unsigned long lastTamaTick = 0;
 
-// Загрузка параметров Тамагочи из энергонезависимой памяти NVS
 void loadTamagotchi() {
   prefs.begin("agusha", true);
   tamaHunger = prefs.getInt("t_hung", 80);
@@ -899,7 +552,6 @@ void loadTamagotchi() {
   prefs.end();
 }
 
-// Сохранение параметров Тамагочи в память NVS (не чаще раза в 15 сек)
 void saveTamagotchi() {
   static unsigned long lastTamaSave = 0;
   if (millis() - lastTamaSave < 15000UL) return;
@@ -912,7 +564,6 @@ void saveTamagotchi() {
   prefs.end();
 }
 
-// Покормить питомца (+25% сытости, +15 XP)
 void feedTamagotchi() {
   tamaSleeping = false;
   tamaHunger = min(100, tamaHunger + 25);
@@ -923,7 +574,6 @@ void feedTamagotchi() {
   saveTamagotchi();
 }
 
-// Поиграть / погладить питомца (+20% счастья, +20 XP)
 void playWithTamagotchi() {
   tamaSleeping = false;
   tamaHappy  = min(100, tamaHappy + 20);
@@ -935,14 +585,12 @@ void playWithTamagotchi() {
   saveTamagotchi();
 }
 
-// Уложить спать или разбудить
 void toggleSleepTamagotchi() {
   tamaSleeping = !tamaSleeping;
   currentMood = tamaSleeping ? MOOD_SLEEPY : MOOD_NORMAL;
   playTapSound();
 }
 
-// Фоновое обновление потребностей питомца (раз в 1 минуту)
 void updateTamagotchiNeeds() {
   unsigned long now = millis();
   if (now - lastTamaTick < 60000UL) return;
@@ -963,8 +611,6 @@ void updateTamagotchiNeeds() {
     if (now - lastUserInteraction > 180000UL) {
       tamaHappy = max(0, tamaHappy - 2);
     }
-
-    // Автоматическая реакция глаз на голод или усталость
     if (tamaHunger < 20) currentMood = MOOD_ANGRY;
     else if (tamaEnergy < 15) currentMood = MOOD_TIRED;
     else if (tamaHappy < 20) currentMood = MOOD_SAD;
@@ -972,7 +618,6 @@ void updateTamagotchiNeeds() {
   saveTamagotchi();
 }
 
-// Отрисовка экрана Тамагочи (Страница 8)
 void drawTamagotchiPage() {
   display.fillRect(0, 0, 128, 14, SSD1306_WHITE);
   u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
@@ -986,32 +631,28 @@ void drawTamagotchiPage() {
 
   u8g2_for_adafruit_gfx.setForegroundColor(SSD1306_WHITE);
 
-  // Шкала 1: Сытость
   u8g2_for_adafruit_gfx.setCursor(4, 26);
   u8g2_for_adafruit_gfx.print("Еда:");
   display.drawRect(54, 18, 70, 8, SSD1306_WHITE);
   display.fillRect(56, 20, map(tamaHunger, 0, 100, 0, 66), 4, SSD1306_WHITE);
 
-  // Шкала 2: Счастье
   u8g2_for_adafruit_gfx.setCursor(4, 39);
   u8g2_for_adafruit_gfx.print("Радость:");
   display.drawRect(54, 31, 70, 8, SSD1306_WHITE);
   display.fillRect(56, 33, map(tamaHappy, 0, 100, 0, 66), 4, SSD1306_WHITE);
 
-  // Шкала 3: Энергия
   u8g2_for_adafruit_gfx.setCursor(4, 52);
   u8g2_for_adafruit_gfx.print("Энергия:");
   display.drawRect(54, 44, 70, 8, SSD1306_WHITE);
   display.fillRect(56, 46, map(tamaEnergy, 0, 100, 0, 66), 4, SSD1306_WHITE);
 
-  // Подсказка снизу
   u8g2_for_adafruit_gfx.setCursor(4, 63);
   if (tamaSleeping) u8g2_for_adafruit_gfx.print("Спит Zzz (Удерж: будить)");
   else if (tamaHunger < 25) u8g2_for_adafruit_gfx.print("Голоден! Удерж: покормить");
   else u8g2_for_adafruit_gfx.print("Удерж: покормить питомца");
 }
 // =========================================================================
-// БЛОК 6.1: ФИЗИКА И ОТРИСОВКА ЖИВЫХ ГЛАЗ РОБОТА (50 ЭМОЦИЙ)
+// ЧАСТЬ 6/10: ФИЗИКА И ОТРИСОВКА ЖИВЫХ ГЛАЗ РОБОТА (50 ЭМОЦИЙ)
 // =========================================================================
 void drawEyelidMask(float x, float y, float w, float h, int mood, bool isLeft) {
   int ix = (int)x, iy = (int)y, iw = (int)w, ih = (int)h;
@@ -1103,7 +744,6 @@ void updatePhysicsAndMood() {
   rightEye.update();
 }
 
-// Страница 0: Главный экран живых глаз робота
 void drawEmoPage() {
   updatePhysicsAndMood();
   unsigned long now = millis();
@@ -1135,7 +775,6 @@ void drawEmoPage() {
     drawUltraProEye(rightEye, false);
   }
 
-  // Всплывающий баннер при смене характера тройным тапом
   if (now < charBannerUntil) {
     display.fillRect(0, 52, 128, 12, SSD1306_BLACK);
     display.drawRect(0, 52, 128, 12, SSD1306_WHITE);
@@ -1150,10 +789,8 @@ void drawEmoPage() {
   }
 }
 // =========================================================================
-// БЛОК 6.2: ЧАСЫ, ПОГОДА, МИРОВОЕ ВРЕМЯ, ИИ И ИГРА «КАМЕНЬ-НОЖНИЦЫ-БУМАГА»
+// ЧАСТЬ 7/10: ЧАСЫ, ПОГОДА, МИРОВОЕ ВРЕМЯ, ИИ И ИГРА «КАМЕНЬ-НОЖНИЦЫ-БУМАГА»
 // =========================================================================
-
-// Страница 1: Точные часы
 void drawClock() {
   struct tm t;
   if (!getFastLocalTime(&t)) { display.setFont(NULL); display.setCursor(30, 30); display.print("Syncing..."); return; }
@@ -1169,7 +806,6 @@ void drawClock() {
   display.setCursor((SCREEN_WIDTH - w) / 2, 60); display.print(dateStr);
 }
 
-// Страница 2: Текущая погода
 void drawWeatherCard() {
   if (WiFi.status() != WL_CONNECTED) { display.setFont(NULL); display.setCursor(0, 0); display.print("No WiFi"); return; }
   display.drawBitmap(96, 0, getBigIcon(weatherMain), 32, 32, SSD1306_WHITE);
@@ -1192,7 +828,6 @@ void drawWeatherCard() {
   display.setCursor(0, 55); display.print(weatherDesc);
 }
 
-// Страница 3: Мировые часы (Индия и Сидней с учётом летнего времени)
 void drawWorldClock() {
   time_t now = time(nullptr);
   struct tm indTm, sydTm;
@@ -1217,7 +852,6 @@ void drawWorldClock() {
   display.print("App: "); display.print(WiFi.localIP().toString());
 }
 
-// Страница 4: Прогноз погоды на 3 дня
 void drawForecastPage() {
   display.fillRect(0, 0, 128, 16, SSD1306_WHITE);
   display.setFont(NULL); display.setTextColor(SSD1306_BLACK);
@@ -1239,7 +873,6 @@ void drawForecastPage() {
   }
 }
 
-// Страница 5: Шутка от ИИ (кириллица U8g2 с посимвольным переносом UTF-8)
 void drawAiThoughtPage() {
   display.drawRoundRect(0, 0, 128, 64, 4, SSD1306_WHITE);
   u8g2_for_adafruit_gfx.setFont(u8g2_font_6x12_t_cyrillic);
@@ -1289,7 +922,6 @@ void drawAiThoughtPage() {
   }
 }
 
-// Страница 6: Галерея картинок от ИИ в крупном масштабе x3 (96x48 пикселей)
 void drawAiCatPage() {
   if (!hasAiCat) {
     fetchAiCatArt();
@@ -1313,7 +945,6 @@ void drawAiCatPage() {
   }
 }
 
-// Страница 7: Единственная мини-игра «Камень — Ножницы — Бумага»
 void startRpsGame() {
   currentPage = 7;
   rpsSpinning = true;
@@ -1354,7 +985,7 @@ void drawRpsPage() {
   u8g2_for_adafruit_gfx.print("Удерж: бросить ещё раз");
 }
 // =========================================================================
-// БЛОК 7.1: ВЕБ-ИНТЕРФЕЙС ПРИЛОЖЕНИЯ AGUSHA APP (HTML / CSS / JS)
+// ЧАСТЬ 8/10: ВЕБ-ИНТЕРФЕЙС ПРИЛОЖЕНИЯ AGUSHA APP (HTML / CSS / JS)
 // =========================================================================
 WebServer appServer(80);
 
@@ -1438,11 +1069,11 @@ async function sendChat(){
   appServer.send(200, "text/html", html);
 }
 // =========================================================================
-// БЛОК 7.2: ОБРАБОТЧИКИ КОМАНД И ЧАТА ВЕБ-ПРИЛОЖЕНИЯ AGUSHA APP
+// ЧАСТЬ 9/10: ОБРАБОТЧИКИ КОМАНД И ЧАТА ВЕБ-ПРИЛОЖЕНИЯ AGUSHA APP
 // =========================================================================
 void handleAppCmd() {
   unsigned long now = millis();
-  lastUserInteraction = now; // Сбрасываем таймер автовыхода 10 сек при любой команде из браузера
+  lastUserInteraction = now;
 
   if (appServer.hasArg("page")) {
     int p = appServer.arg("page").toInt();
@@ -1464,7 +1095,6 @@ void handleAppCmd() {
       playMusicMelody();
     }
   }
-  // Исправленная смена глаз из веб-приложения
   if (appServer.hasArg("mood")) {
     affectionLevel = min(100, affectionLevel + 10);
     saveAffection();
@@ -1476,14 +1106,10 @@ void handleAppCmd() {
     rightEye.targetX = 74; rightEye.targetY = 14;
     playHappySound();
   }
-  // Команды Тамагочи
   if (appServer.hasArg("feed"))  { feedTamagotchi(); currentPage = 8; }
   if (appServer.hasArg("play"))  { playWithTamagotchi(); currentPage = 0; }
   if (appServer.hasArg("sleep")) { toggleSleepTamagotchi(); currentPage = 0; }
-
-  // Игра Камень-Ножницы-Бумага
-  if (appServer.hasArg("rps")) { startRpsGame(); }
-
+  if (appServer.hasArg("rps"))   { startRpsGame(); }
   if (appServer.hasArg("sound")) { playRandomMelody(); }
   if (appServer.hasArg("bright")) {
     highBrightness = !highBrightness;
@@ -1515,41 +1141,38 @@ void handleAppChat() {
   appServer.send(200, "text/plain; charset=utf-8", reply);
 }
 // =========================================================================
-// БЛОК 8: СЕНСОР TTP223, АВТОВЫХОД (10 СЕК) И ГЛАВНЫЙ ЦИКЛ SETUP / LOOP
+// ЧАСТЬ 10/10: СЕНСОР TTP223, АВТОВЫХОД (10 СЕК) И SETUP / LOOP
 // =========================================================================
 void handleTouch() {
   bool currentPinState = digitalRead(TOUCH_PIN);
   unsigned long now = millis();
 
   if (currentPinState && !lastPinState) {
-    lastUserInteraction = now; // Сбрасываем таймер автовыхода 10 сек
+    lastUserInteraction = now;
     pressStartTime = now;
     isLongPressHandled = false;
   } else if (currentPinState && lastPinState) {
     lastUserInteraction = now;
-    // Удержание сенсора (> 800 мс)
     if ((now - pressStartTime > LONG_PRESS_TIME) && !isLongPressHandled) {
       if (currentPage == 0) {
-        // На глазах: смена эмоции на следующую из 50
         affectionLevel = min(100, affectionLevel + 10);
         saveAffection();
         currentMood = (currentMood + 1) % TOTAL_MOODS;
         lastSaccade = 0;
         playHappySound();
       } else if (currentPage == 1) {
-        currentPage = 3; // Часы -> Мировые часы
+        currentPage = 3;
         playTapSound();
       } else if (currentPage == 2) {
-        currentPage = 4; // Погода -> Прогноз 3 дня
+        currentPage = 4;
         playTapSound();
       } else if (currentPage == 5) {
-        fetchAiThought(); // Шутка ИИ -> новая шутка
+        fetchAiThought();
       } else if (currentPage == 6) {
-        fetchAiCatArt(); // Арт ИИ -> новая картинка
+        fetchAiCatArt();
       } else if (currentPage == 7) {
-        startRpsGame(); // Игра К-Н-Б -> новый бросок
+        startRpsGame();
       } else if (currentPage == 8) {
-        // На экране Тамагочи: покормить питомца (или разбудить, если спит)
         if (tamaSleeping) toggleSleepTamagotchi();
         else feedTamagotchi();
       }
@@ -1567,22 +1190,18 @@ void handleTouch() {
   if (tapCounter > 0 && now - lastTapTime > DOUBLE_TAP_DELAY) {
     lastUserInteraction = now;
     if (tapCounter == 3) {
-      // Тройной тап: смена характера робота
       robotCharacter = (robotCharacter + 1) % 4;
       currentMood = pickMoodByCharacter();
       currentPage = 0;
       charBannerUntil = now + 2200;
       playMusicMelody();
     } else if (tapCounter == 2) {
-      // Двойной тап: переключение яркости OLED
       highBrightness = !highBrightness;
       display.ssd1306_command(0x81);
       display.ssd1306_command(highBrightness ? 255 : 1);
       display.display();
       playNote(1200, 40); playNote(1200, 40);
     } else if (tapCounter == 1) {
-      // Одинарный тап: переключение экранов по кругу
-      // 0(Глаза) -> 8(Тамагочи) -> 7(К-Н-Б) -> 5(Шутка ИИ) -> 6(Арт ИИ) -> 1(Часы) -> 2(Погода) -> 0
       playTapSound();
       if (currentPage == 0) currentPage = 8;
       else if (currentPage == 8) currentPage = 7;
@@ -1614,7 +1233,6 @@ void setup() {
   pinMode(BUZZER_PIN, OUTPUT);
 
   display.begin(SSD1306_SWITCHCAPVCC, 0x3C);
-  // Максимальная яркость OLED сразу при запуске
   display.ssd1306_command(0x81);
   display.ssd1306_command(255);
   highBrightness = true;
@@ -1672,8 +1290,7 @@ void loop() {
   handleTouch();
   updateTamagotchiNeeds();
 
-  // АВТОВЫХОД НА ЭКРАН ГЛАЗ ПРИ БЕЗДЕЙСТВИИ НА ЛЮБОМ ЭКРАНЕ БОЛЕЕ 10 СЕКУНД
-  // (включая Тамагочи, игру Камень-Ножницы-Бумага, Шутку ИИ, Часы и Погоду)
+  // Автовыход на экран глаз при бездействии на любом экране более 10 секунд
   if (currentPage != 0 && (now - lastUserInteraction > INACTIVITY_TIMEOUT_MS)) {
     currentPage = 0;
     tapCounter = 0;
@@ -1691,7 +1308,6 @@ void loop() {
     }
   }
 
-  // Случайная смена эмоции глаз раз в 45 секунд (если питомец не спит и не голоден)
   if (now - lastRandomMood > 45000UL) {
     lastRandomMood = now;
     if (!tamaSleeping && tamaHunger >= 20 && tamaEnergy >= 15) {
@@ -1700,7 +1316,6 @@ void loop() {
     lastSaccade = 0;
   }
 
-  // Сетевые обновления погоды и шуток ИИ (только на экране глаз, чтобы не тормозить меню)
   if (currentPage == 0) {
     if (now - lastWeatherUpdate > 600000UL) { getWeatherAndForecast(); lastWeatherUpdate = now; }
     if (now - lastAiUpdate > 180000UL) { fetchAiThought(); lastAiUpdate = now; }
