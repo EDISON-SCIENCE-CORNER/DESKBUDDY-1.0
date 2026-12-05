@@ -1318,7 +1318,7 @@ void loop() {
       currentMode = 0;
       playScreenMelody(0);
       redrawCurrentScreen();
-    } else if (tapCount == 1) { // 1 ТАП: контекстное действие активного экрана
+    } else if (tapCount == 1) { // 1 ТАП: контекстное действие внутри текущего экрана
       if (currentMode == 0) { // Глаза -> следующие глаза (1..40)
         currentEyeStyle = (currentEyeStyle + 1) % TOTAL_EYES;
         happiness = min(100, happiness + 1);
@@ -1345,7 +1345,7 @@ void loop() {
         soundPet();
       }
       redrawCurrentScreen();
-    } else if (tapCount == 2) { // 2 ТАПА: переключение на следующий экран (0..5) со своей мелодией
+    } else if (tapCount == 2) { // 2 ТАПА: переключение экранов по кругу (0..5) со своей мелодией
       currentMode = (currentMode + 1) % 6;
       playScreenMelody(currentMode);
       redrawCurrentScreen();
@@ -1418,4 +1418,3 @@ void loop() {
     if (currentMode == 4) redrawCurrentScreen();
   }
 }
-
