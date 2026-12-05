@@ -78,9 +78,27 @@ const unsigned char bmp_star[] PROGMEM = { 0x00, 0x00, 0x01, 0x80, 0x01, 0x80, 0
 const unsigned char bmp_note[] PROGMEM = { 0x00, 0x00, 0x01, 0xf0, 0x01, 0xf8, 0x01, 0x98, 0x01, 0x80, 0x01, 0x80, 0x01, 0x80, 0x07, 0x80, 0x0f, 0x80, 0x0f, 0x80, 0x07, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 const unsigned char bmp_horns[] PROGMEM = { 0x00, 0x00, 0x20, 0x04, 0x30, 0x0c, 0x38, 0x1c, 0x1c, 0x38, 0x1e, 0x78, 0x0f, 0xf0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
 // =========================================================================
-// БЛОК 3: ЗВУКОВОЙ ДВИЖОК (LEDCSETUP ДЛЯ ЯДРА 2.0.17) И 16 МЕЛОДИЙ
+// БЛОК 3: ЗВУКОВОЙ ДВИЖОК (LEDCSETUP 2.0.17), 16 МЕЛОДИЙ И НОЧНОЙ РЕЖИМ
 // =========================================================================
+bool isSilentNightTime() {
+  struct tm t;
+  // Получаем текущее местное время (пока время не синхронизировано по NTP — звук разрешён)
+  time_t now = time(nullptr);
+  if (now < 1600000000) return false;
+  localtime_r(&now, &t);
+
+  int currentMinutes = t.tm_hour * 60 + t.tm_min;
+  const int silentStart = 21 * 60 + 30; // 21:30 (1290 минут)
+  const int silentEnd   = 6 * 60 + 30;  // 06:30 (390 минут)
+
+  // Ночной интервал переходит через полночь (с 21:30 до 23:59 ИЛИ с 00:00 до 06:29)
+  return (currentMinutes >= silentStart || currentMinutes < silentEnd);
+}
+
 void playNote(int freq, int dur) {
+  // В бесшумный режим (с 21:30 до 06:30) зуммер не подаёт сигнал
+  if (isSilentNightTime()) return;
+
   if (freq > 0) {
     ledcSetup(0, freq, 8);
     ledcAttachPin(BUZZER_PIN, 0);
@@ -123,6 +141,7 @@ void playRandomMelody() {
   else if (r == 9) playHourlyMelody();
   else playHappySound();
 }
+
 // =========================================================================
 // БЛОК 4А: ПЕРЕМЕННЫЕ ЭКРАНОВ, СКРИНСЕЙВЕРА (5 МИН) И ЭМОЦИЙ ГЛАЗ
 // =========================================================================
@@ -459,11 +478,13 @@ void decodeWmoCode(int code, String &mainOut, String &descOut) {
   else { mainOut = "Clouds"; descOut = "Cloudy"; }
 }
 // =========================================================================
-// БЛОК 6Б: ПОГОДА OPEN-METEO И ИИ (GIGACHAT СБЕР БЕЗ ОШИБКИ -1 + КИТАЙСКИЕ ИИ)
+// БЛОК 6Б: ПОГОДА OPEN-METEO И ИИ (GIGACHAT СБЕР С ПРОВЕРКОЙ DNS/ПОРТА)
 // =========================================================================
 String gigaAccessToken = "";
 unsigned long gigaTokenExpires = 0;
 String lastAiError = "";
+bool pendingChatRequest = false;
+String pendingChatText = "";
 
 void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
@@ -498,49 +519,57 @@ bool refreshGigaChatToken(int timeoutMs) {
   if (gigaAccessToken.length() > 20 && millis() < gigaTokenExpires) return true;
   if (aiApiKey.isEmpty()) { lastAiError = "Пустой ключ"; return false; }
 
-  for (int attempt = 0; attempt < 2; attempt++) {
-    WiFiClientSecure client;
-    client.setInsecure();
-    client.setHandshakeTimeout(15);
-    HTTPClient http;
-    http.setReuse(false);
-    http.setTimeout(timeoutMs);
+  // Принудительно задаём DNS Яндекса (77.88.8.8) и Google (8.8.8.8), сохраняя текущий IP платы
+  WiFi.config(WiFi.localIP(), WiFi.gatewayIP(), WiFi.subnetMask(), IPAddress(77, 88, 8, 8), IPAddress(8, 8, 8, 8));
 
-    String url = String("https://") + "ngw.devices." + "sberbank." + "ru:9443/api/v2/oauth";
-    if (http.begin(client, url)) {
-      http.addHeader("Content-Type", "application/x-www-form-urlencoded");
-      http.addHeader("Accept", "application/json");
-      http.addHeader("Connection", "close");
-      char rquid[40];
-      sprintf(rquid, "%08x-%04x-4%03x-a%03x-%08x%04x",
-              (uint32_t)esp_random(), (uint16_t)esp_random(), (uint16_t)(esp_random() & 0x0FFF),
-              (uint16_t)(esp_random() & 0x0FFF), (uint32_t)esp_random(), (uint16_t)esp_random());
-      http.addHeader("RqUID", String(rquid));
-      http.addHeader("Authorization", "Basic " + aiApiKey);
+  IPAddress targetIp;
+  if (!WiFi.hostByName("ngw.devices.sberbank.ru", targetIp)) {
+    lastAiError = "DNS не нашёл ngw";
+    return false;
+  }
 
-      int code = http.POST("scope=GIGACHAT_API_PERS");
-      if (code == 200) {
-        String payload = http.getString();
-        http.end();
-        client.stop();
-        delay(80);
-        JSONVar resp = JSON.parse(payload);
-        if (JSON.typeof(resp["access_token"]) == "string") {
-          gigaAccessToken = (const char*)resp["access_token"];
-          gigaTokenExpires = millis() + 25UL * 60UL * 1000UL;
-          lastAiError = "";
-          return true;
-        }
-        lastAiError = "Нет токена в JSON";
-        return false;
-      } else {
-        lastAiError = "OAuth код " + String(code);
-        http.end();
-        client.stop();
-        delay(150);
+  WiFiClientSecure client;
+  client.setInsecure();
+  client.setHandshakeTimeout(15);
+  HTTPClient http;
+  http.setReuse(false);
+  http.setTimeout(timeoutMs);
+
+  String url = String("https://") + "ngw.devices." + "sberbank." + "ru:9443/api/v2/oauth";
+  if (http.begin(client, url)) {
+    http.addHeader("Content-Type", "application/x-www-form-urlencoded");
+    http.addHeader("Accept", "application/json");
+    http.addHeader("Connection", "close");
+    char rquid[40];
+    sprintf(rquid, "%08x-%04x-4%03x-a%03x-%08x%04x",
+            (uint32_t)esp_random(), (uint16_t)esp_random(), (uint16_t)(esp_random() & 0x0FFF),
+            (uint16_t)(esp_random() & 0x0FFF), (uint32_t)esp_random(), (uint16_t)esp_random());
+    http.addHeader("RqUID", String(rquid));
+    http.addHeader("Authorization", "Basic " + aiApiKey);
+
+    int code = http.POST("scope=GIGACHAT_API_PERS");
+    if (code == 200) {
+      String payload = http.getString();
+      http.end();
+      client.stop();
+      delay(80);
+      JSONVar resp = JSON.parse(payload);
+      if (JSON.typeof(resp["access_token"]) == "string") {
+        gigaAccessToken = (const char*)resp["access_token"];
+        gigaTokenExpires = millis() + 25UL * 60UL * 1000UL;
+        lastAiError = "";
+        return true;
       }
+      lastAiError = "Нет токена в JSON";
+      return false;
+    } else {
+      lastAiError = (code == -1) ? ("Порт 9443 закрыт (" + targetIp.toString() + ")") : ("OAuth код " + String(code));
+      http.end();
+      client.stop();
+      return false;
     }
   }
+  lastAiError = "Ошибка http.begin";
   return false;
 }
 
@@ -571,50 +600,47 @@ String askPollinationsAI(String prompt, int timeoutMs) {
     apiModel = "glm-4-flash";
   }
 
-  for (int attempt = 0; attempt < 2; attempt++) {
-    WiFiClientSecure client;
-    client.setInsecure();
-    client.setHandshakeTimeout(15);
-    HTTPClient http;
-    http.setReuse(false);
-    http.setTimeout(safeTimeout);
+  WiFiClientSecure client;
+  client.setInsecure();
+  client.setHandshakeTimeout(15);
+  HTTPClient http;
+  http.setReuse(false);
+  http.setTimeout(safeTimeout);
 
-    String result = "";
-    if (http.begin(client, apiUrl)) {
-      http.addHeader("Content-Type", "application/json");
-      http.addHeader("Accept", "application/json");
-      http.addHeader("Connection", "close");
-      http.addHeader("Authorization", authHeader);
+  String result = "";
+  if (http.begin(client, apiUrl)) {
+    http.addHeader("Content-Type", "application/json");
+    http.addHeader("Accept", "application/json");
+    http.addHeader("Connection", "close");
+    http.addHeader("Authorization", authHeader);
 
-      JSONVar body;
-      body["model"] = apiModel;
-      body["messages"][0]["role"] = "user";
-      body["messages"][0]["content"] = prompt;
-      body["temperature"] = 0.9;
-      body["max_tokens"] = 450;
+    JSONVar body;
+    body["model"] = apiModel;
+    body["messages"][0]["role"] = "user";
+    body["messages"][0]["content"] = prompt;
+    body["temperature"] = 0.9;
+    body["max_tokens"] = 450;
 
-      int code = http.POST(JSON.stringify(body));
-      if (code == 200) {
-        String payload = http.getString();
-        http.end();
-        client.stop();
-        JSONVar resp = JSON.parse(payload);
-        if (JSON.typeof(resp["choices"]) == "array" && resp["choices"].length() > 0) {
-          result = (const char*)resp["choices"][0]["message"]["content"];
-          result.trim();
-          result.replace("\n", " ");
-          result.replace("\r", "");
-          result.replace("\"", "");
-          lastAiError = "";
-          return result;
-        }
-      } else {
-        lastAiError = "Chat код " + String(code);
-        if (code == 401 && aiProvider == 3) gigaAccessToken = "";
-        http.end();
-        client.stop();
-        delay(150);
+    int code = http.POST(JSON.stringify(body));
+    if (code == 200) {
+      String payload = http.getString();
+      http.end();
+      client.stop();
+      JSONVar resp = JSON.parse(payload);
+      if (JSON.typeof(resp["choices"]) == "array" && resp["choices"].length() > 0) {
+        result = (const char*)resp["choices"][0]["message"]["content"];
+        result.trim();
+        result.replace("\n", " ");
+        result.replace("\r", "");
+        result.replace("\"", "");
+        lastAiError = "";
+        return result;
       }
+    } else {
+      lastAiError = (code == -1) ? ("Обрыв Chat (RAM:" + String(ESP.getFreeHeap() / 1024) + "K)") : ("Chat код " + String(code));
+      if (code == 401 && aiProvider == 3) gigaAccessToken = "";
+      http.end();
+      client.stop();
     }
   }
   return "";
@@ -1377,7 +1403,7 @@ void handleAppPage() {
       <option value="0")rawliteral" + String(aiProvider == 0 ? " selected" : "") + R"rawliteral(>Zhipu GLM-4-Flash (бесплатно)</option>
       <option value="1")rawliteral" + String(aiProvider == 1 ? " selected" : "") + R"rawliteral(>DeepSeek (deepseek-chat)</option>
       <option value="2")rawliteral" + String(aiProvider == 2 ? " selected" : "") + R"rawliteral(>Alibaba Qwen (qwen-turbo)</option>
-    </se0lect>
+    </select>
   </div>
   <div class="row">
     <input id="apikey" type="password" placeholder="Вставьте Authorization Key / API-ключ..." value=")rawliteral" + htmlEscape(aiApiKey) + R"rawliteral(">
@@ -1392,9 +1418,16 @@ async function sendChat(){
   let m = document.getElementById('msg').value.trim();
   if(!m) return;
   document.getElementById('reply').innerText = 'Agusha думает...';
-  let r = await fetch('/chat?text='+encodeURIComponent(m));
-  document.getElementById('reply').innerText = await r.text();
   document.getElementById('msg').value = '';
+  await fetch('/chat?text='+encodeURIComponent(m));
+  for(let i=0; i<16; i++){
+    await new Promise(r => setTimeout(r, 1000));
+    let st = await (await fetch('/status?t='+Date.now())).text();
+    if(st !== 'BUSY'){
+      document.getElementById('reply').innerText = st;
+      break;
+    }
+  }
 }
 async function saveKey(){
   let k = document.getElementById('apikey').value.trim();
@@ -1409,7 +1442,7 @@ async function saveKey(){
 }
 
 // =========================================================================
-// БЛОК 14Б: ОБРАБОТЧИКИ КОМАНД, ЧАТА И СОХРАНЕНИЯ КЛЮЧА В ПАМЯТЬ NVS
+// БЛОК 14Б: ОБРАБОТЧИКИ КОМАНД, АСИНХРОННОГО ЧАТА И СОХРАНЕНИЯ КЛЮЧА
 // =========================================================================
 void handleSaveKey() {
   if (appServer.hasArg("prov")) {
@@ -1493,54 +1526,23 @@ void handleAppCmd() {
   appServer.send(200, "text/plain", "OK");
 }
 
+void handleAppStatus() {
+  if (pendingChatRequest) {
+    appServer.send(200, "text/plain; charset=utf-8", "BUSY");
+  } else {
+    String webReply = lastAiError.isEmpty() ? aiThought : (aiThought + " [" + lastAiError + "]");
+    appServer.send(200, "text/plain; charset=utf-8", webReply);
+  }
+}
+
 void handleAppChat() {
   if (!appServer.hasArg("text")) { appServer.send(400, "text/plain", "Empty"); return; }
-  String userText = appServer.arg("text");
-
+  pendingChatText = appServer.arg("text");
+  pendingChatRequest = true;
   lastAiError = "";
-  String prompt = "Ты мини-робот Agusha. Хозяин написал: " + userText +
-                  ". Ответь смешно на русском языке без смайлов, до 55 символов.";
-  String reply = askPollinationsAI(prompt, 12000);
-  bool hasCyrillic = (reply.indexOf((char)0xD0) >= 0 || reply.indexOf((char)0xD1) >= 0);
-
-  if (!hasCyrillic || reply.length() < 2 || reply.length() > 140) {
-    if (lastAiError.isEmpty() && !reply.isEmpty()) {
-      lastAiError = "Ответ без кириллицы: " + reply.substring(0, 20);
-    } else if (lastAiError.isEmpty() && aiApiKey.isEmpty()) {
-      lastAiError = "Ключ не сохранён в NVS";
-    }
-    String low = userText;
-    low.toLowerCase();
-    if (low.indexOf("привет") >= 0 || low.indexOf("здравствуй") >= 0) {
-      reply = "Бип-буп! Привет, хозяин! Рад тебя видеть!";
-    } else if (low.indexOf("как дела") >= 0 || low.indexOf("ты как") >= 0) {
-      reply = "Заряд 100%, пиксели блестят! А ты как?";
-    } else if (low.indexOf("погод") >= 0) {
-      reply = "За окном сейчас " + String((int)temperature) + " градусов!";
-    } else if (low.indexOf("люблю") >= 0 || low.indexOf("молодец") >= 0) {
-      reply = "Ой, мои микросхемы покраснели от счастья!";
-    } else {
-      const char* chatReplies[] = {
-        "Бип-буп! Принято к исполнению, хозяин!",
-        "Мой процессор одобряет эту мысль на 100%!",
-        "Звучит отлично! Может, сыграем или поедим?",
-        "Записал в свою флеш-память навсегда!",
-        "Хм, интересная задача для мини-робота!",
-        "Ура! Обожаю, когда со мной болтают!"
-      };
-      reply = String(chatReplies[random(0, 6)]);
-    }
-  }
-
-  aiThought = reply;
-  currentPage = 3;
   autoScreensaverActive = false;
   lastUserInteraction = millis();
-  currentMood = MOOD_EXCITED;
-  playHappySound();
-
-  String webReply = lastAiError.isEmpty() ? reply : (reply + " [" + lastAiError + "]");
-  appServer.send(200, "text/plain; charset=utf-8", webReply);
+  appServer.send(200, "text/plain; charset=utf-8", "OK");
 }
 
 // =========================================================================
@@ -1706,6 +1708,7 @@ void setup() {
   appServer.on("/", handleAppPage);
   appServer.on("/cmd", handleAppCmd);
   appServer.on("/chat", handleAppChat);
+  appServer.on("/status", handleAppStatus);
   appServer.on("/savekey", handleSaveKey);
   appServer.begin();
 
@@ -1722,6 +1725,30 @@ void setup() {
 void loop() {
   if (inConfigMode) { configServer.handleClient(); return; }
   appServer.handleClient();
+
+  if (pendingChatRequest) {
+    delay(60);
+    String prompt = "Ты мини-робот Agusha. Хозяин написал: " + pendingChatText +
+                    ". Ответь смешно на русском языке без смайлов, до 55 символов.";
+    String reply = askPollinationsAI(prompt, 15000);
+    bool hasCyrillic = (reply.indexOf((char)0xD0) >= 0 || reply.indexOf((char)0xD1) >= 0);
+
+    if (!hasCyrillic || reply.length() < 2) {
+      if (lastAiError.isEmpty() && aiApiKey.isEmpty()) lastAiError = "Ключ пуст";
+      reply = "Бип-буп! Понял тебя, хозяин!";
+    } else if (reply.length() > 130) {
+      int cut = 126;
+      while (cut > 0 && (((uint8_t)reply[cut] & 0xC0) == 0x80)) cut--;
+      reply = reply.substring(0, cut) + "...";
+    }
+
+    aiThought = reply;
+    currentPage = 3;
+    currentMood = MOOD_EXCITED;
+    lastUserInteraction = millis();
+    pendingChatRequest = false;
+    playHappySound();
+  }
 
   unsigned long now = millis();
   handleTouch();
