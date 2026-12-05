@@ -118,7 +118,7 @@ void playRandomMelody() {
 int currentPage = 0, tapCounter = 0, lastChimeHour = -1;
 bool highBrightness = true, lastPinState = false, isLongPressHandled = false;
 unsigned long lastTapTime = 0, pressStartTime = 0, lastPageSwitch = 0, lastRandomMood = 0;
-const unsigned long LONG_PRESS_TIME = 800, DOUBLE_TAP_DELAY = 300;
+const unsigned long LONG_PRESS_TIME = 800, DOUBLE_TAP_DELAY = 250;
 
 int rpsChoice = 0;
 bool rpsSpinning = false;
@@ -257,12 +257,27 @@ Preferences prefs;
 WebServer configServer(80);
 bool inConfigMode = false;
 
+String htmlEscape(const String& s) {
+  String out = "";
+  for (size_t i = 0; i < s.length(); i++) {
+    char c = s[i];
+    if (c == '&') out += "&amp;";
+    else if (c == '<') out += "&lt;";
+    else if (c == '>') out += "&gt;";
+    else if (c == '"') out += "&quot;";
+    else if (c == '\'') out += "&#39;";
+    else out += c;
+  }
+  return out;
+}
+
 void loadConfig() {
   prefs.begin("agusha", true);
-  wifiSsid = prefs.getString("ssid", "");
-  wifiPass = prefs.getString("pass", "");
-  city     = prefs.getString("city", "Magnitogorsk");
-  tzString = prefs.getString("tz", "YEKT-5");
+  wifiSsid       = prefs.getString("ssid", "");
+  wifiPass       = prefs.getString("pass", "");
+  city           = prefs.getString("city", "Magnitogorsk");
+  tzString       = prefs.getString("tz", "YEKT-5");
+  affectionLevel = prefs.getInt("affection", 50);
   prefs.end();
 }
 
@@ -275,16 +290,25 @@ void saveConfig(const String& s, const String& p, const String& cty, const Strin
   prefs.end();
 }
 
+void saveAffection() {
+  static unsigned long lastAffSave = 0;
+  if (millis() - lastAffSave < 10000) return;
+  lastAffSave = millis();
+  prefs.begin("agusha", false);
+  prefs.putInt("affection", affectionLevel);
+  prefs.end();
+}
+
 void handleConfigRoot() {
   String html = "<!DOCTYPE html><html><head><meta name='viewport' content='width=device-width,initial-scale=1'>";
   html += "<title>Agusha Config</title><style>body{font-family:sans-serif;max-width:420px;margin:30px auto;padding:24px;background:#0c1929;color:#e8f4fc;}";
   html += "input{width:100%;padding:10px;margin:6px 0;border:1px solid #2d4a6f;border-radius:6px;box-sizing:border-box;background:#1a2d47;color:#e8f4fc;}";
   html += "button{width:100%;padding:12px;background:#3498db;color:#fff;border:none;border-radius:6px;font-size:16px;margin-top:16px;}</style></head><body>";
   html += "<h1>Agusha Setup</h1><form action='/save' method='POST'>";
-  html += "<label>WiFi SSID</label><input name='ssid' value='" + wifiSsid + "'>";
-  html += "<label>WiFi Password</label><input name='pass' type='password'>";
-  html += "<label>City</label><input name='city' value='" + city + "'>";
-  html += "<label>Timezone</label><input name='tz' value='" + tzString + "'>";
+  html += "<label>WiFi SSID</label><input name='ssid' value='" + htmlEscape(wifiSsid) + "'>";
+  html += "<label>WiFi Password</label><input name='pass' type='password' value=''>";
+  html += "<label>City</label><input name='city' value='" + htmlEscape(city) + "'>";
+  html += "<label>Timezone</label><input name='tz' value='" + htmlEscape(tzString) + "'>";
   html += "<button type='submit'>Save & Reboot</button></form></body></html>";
   configServer.send(200, "text/html", html);
 }
@@ -1046,6 +1070,7 @@ void drawClock() {
   display.getTextBounds(dateStr, 0, 0, &x1, &y1, &w, &h);
   display.setCursor((SCREEN_WIDTH - w) / 2, 62); display.print(dateStr);
 }
+
 int currentSaver = 0;
 unsigned long lastSaverSwitch = 0;
 float flakeX[25], flakeY[25], flakeSpeed[25]; bool flakesInit = false;
@@ -1220,6 +1245,7 @@ void drawRpsPage() {
   u8g2_for_adafruit_gfx.setCursor(2, 63);
   u8g2_for_adafruit_gfx.print("Тап: ещё | Удерж: выход");
 }
+
 void drawAiThoughtPage() {
   display.drawRoundRect(2, 2, 124, 52, 8, SSD1306_WHITE);
   display.fillCircle(24, 57, 3, SSD1306_WHITE);
@@ -1263,7 +1289,7 @@ void drawAiCatPage() {
     display.setCursor(18, 28);
     display.print("AI drawing art...");
     display.display();
-        fetchAiCatArt();
+    fetchAiCatArt();
     lastPageSwitch = millis();
     return;
   }
@@ -1446,6 +1472,7 @@ async function sendChat(){
 )rawliteral";
   appServer.send(200, "text/html", html);
 }
+
 void handleAppCmd() {
   unsigned long now = millis();
   lastPageSwitch = now;
@@ -1466,7 +1493,13 @@ void handleAppCmd() {
     charBannerUntil = now + 2200;
     playMusicMelody();
   }
-  if (appServer.hasArg("mood")) { currentMood = (currentMood + 1) % TOTAL_MOODS; currentPage = 0; playHappySound(); }
+  if (appServer.hasArg("mood")) {
+    affectionLevel = min(100, affectionLevel + 10);
+    saveAffection();
+    currentMood = (currentMood + 1) % TOTAL_MOODS;
+    currentPage = 0;
+    playHappySound();
+  }
   if (appServer.hasArg("sound")) { playRandomMelody(); }
   if (appServer.hasArg("bright")) {
     highBrightness = !highBrightness;
@@ -1535,6 +1568,7 @@ void handleTouch() {
       lastPageSwitch = now;
       if (currentPage == 0) {
         affectionLevel = min(100, affectionLevel + 10);
+        saveAffection();
         currentMood++;
         if (currentMood >= TOTAL_MOODS) currentMood = 0;
         lastSaccade = 0;
@@ -1601,6 +1635,7 @@ void handleTouch() {
     tapCounter = 0;
   }
 }
+
 void playBootAnimation() {
   display.setTextColor(SSD1306_WHITE);
   for (int r = 0; r < 80; r += 4) { display.clearDisplay(); display.fillCircle(64, 32, r, SSD1306_WHITE); display.display(); delay(10); }
@@ -1646,8 +1681,6 @@ void setup() {
   configTime(0, 0, ntpServer);
   setenv("TZ", tzString.c_str(), 1);
   tzset();
-  getWeatherAndForecast();
-  fetchAiThought();
 
   MDNS.begin("agusha");
   appServer.on("/", handleAppPage);
@@ -1655,7 +1688,13 @@ void setup() {
   appServer.on("/chat", handleAppChat);
   appServer.begin();
 
-  lastAiUpdate = lastWeatherUpdate = lastPageSwitch = lastUserInteraction = millis();
+  getWeatherAndForecast();
+
+  unsigned long now = millis();
+  lastWeatherUpdate = now;
+  lastAiUpdate = now - 172000;
+  lastPageSwitch = now;
+  lastUserInteraction = now;
 }
 
 void loop() {
@@ -1687,13 +1726,12 @@ void loop() {
   if (now - lastWeatherUpdate > 600000) { getWeatherAndForecast(); lastWeatherUpdate = now; }
   if (now - lastAiUpdate > 180000) { fetchAiThought(); lastAiUpdate = now; }
 
-     unsigned long currentInterval = 7000;
+  unsigned long currentInterval = 7000;
   if (currentPage == 0) currentInterval = 25000;
   else if (currentPage == 2 || currentPage == 4) currentInterval = 10000;
   else if (currentPage == 8) currentInterval = 6000;
 
   if ((currentPage <= 6 || currentPage == 8) && now - lastPageSwitch > currentInterval) {
-
     if (currentPage == 0) currentPage = 6;
     else if (currentPage == 6) currentPage = 1;
     else if (currentPage == 1) currentPage = 2;
