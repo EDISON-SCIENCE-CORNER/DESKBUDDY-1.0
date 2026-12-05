@@ -1263,7 +1263,8 @@ void drawAiCatPage() {
     display.setCursor(18, 28);
     display.print("AI drawing art...");
     display.display();
-    fetchAiCatArt();
+        fetchAiCatArt();
+    lastPageSwitch = millis();
     return;
   }
 
@@ -1686,11 +1687,13 @@ void loop() {
   if (now - lastWeatherUpdate > 600000) { getWeatherAndForecast(); lastWeatherUpdate = now; }
   if (now - lastAiUpdate > 180000) { fetchAiThought(); lastAiUpdate = now; }
 
-  unsigned long currentInterval = 7000;
+     unsigned long currentInterval = 7000;
   if (currentPage == 0) currentInterval = 25000;
   else if (currentPage == 2 || currentPage == 4) currentInterval = 10000;
+  else if (currentPage == 8) currentInterval = 6000;
 
-  if ((currentPage <= 6) && now - lastPageSwitch > currentInterval) {
+  if ((currentPage <= 6 || currentPage == 8) && now - lastPageSwitch > currentInterval) {
+
     if (currentPage == 0) currentPage = 6;
     else if (currentPage == 6) currentPage = 1;
     else if (currentPage == 1) currentPage = 2;
