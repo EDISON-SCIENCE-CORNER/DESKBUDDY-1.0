@@ -448,7 +448,10 @@ void getWeatherAndForecast() {
   if (WiFi.status() != WL_CONNECTED) return;
   resolveCityCoordsIfNeeded();
   WiFiClientSecure client; client.setInsecure(); HTTPClient http;
-  String url = String("https://") + "api." + "open-meteo.com" + "/v1/forecast?latitude=" + String(cityLat, 4) +
+ String url = String("https://") + "api." + "open-" + "meteo." + "com" + "/v1/forecast?latitude=" + String(cityLat, 4) +
+             "&longitude=" + String(cityLon, 4) + "&current=temperature_2m,relative_humidity_2m,apparent_temperature,weather_code" +
+             "&daily=weather_code,temperature_2m_max&timezone=auto&forecast_days=4";
+
 
   if (http.begin(client, url)) {
     if (http.GET() == 200) {
