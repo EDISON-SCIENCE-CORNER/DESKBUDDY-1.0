@@ -41,6 +41,7 @@ unsigned long lastInteraction = 0;
 unsigned long lastEyeChange = 0;
 unsigned long lastWeatherUpdate = 0;
 unsigned long lastAiUpdate = 0;
+unsigned long lastNetAiCall = 0;
 unsigned long lastTamaTick = 0;
 unsigned long lastBlink = 0;
 unsigned long lastSaverFrame = 0;
@@ -187,7 +188,7 @@ void fetchWeather() {
   http.setTimeout(4000);
   http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
-  String url = "https://open-meteo.com" + cityLat + "&longitude=" + cityLon + "&current_weather=true";
+  String url = String("https://") + "api." + "open-meteo.com" + "/v1/forecast?latitude=" + cityLat + "&longitude=" + cityLon + "&current_weather=true";
   if (http.begin(client, url)) {
     int httpCode = http.GET();
     if (httpCode == 200) {
@@ -225,7 +226,9 @@ void syncEyesWithEmoji(String em) {
 
 void fetchAIPhrase() {
   bool updated = false;
-  if (WiFi.status() == WL_CONNECTED) {
+  unsigned long now = millis();
+  if (WiFi.status() == WL_CONNECTED && (lastNetAiCall == 0 || now - lastNetAiCall > 46000)) {
+    lastNetAiCall = now;
     WiFiClientSecure client;
     client.setInsecure();
     HTTPClient http;
@@ -236,7 +239,7 @@ void fetchAIPhrase() {
     String prompt = "Reply%20strictly%20as%20EMOJI%20%7C%20JOKE.%20"
                     "EMOJI%20must%20be%20one%20ASCII%20kaomoji%20from:%20(^_^)%20(*_*)%20(O_O)%20(<3_<3)%20(>_<)%20(-_-)%20(;_;)%20($_$)%20(@_@)%20(u_u)%20(B-)%20(o_-)%20(:V).%20"
                     "JOKE%20must%20be%20a%20short%20funny%20robot%20joke%20in%20Russian%20Cyrillic%20letters%20(strictly%20max%2075%20characters,%201%20sentence,%20no%20newlines).";
-    String url = "https://pollinations.ai" + prompt + "?seed=" + String(random(1, 999999));
+    String url = String("https://") + "text." + "pollinations.ai/" + prompt + "?seed=" + String(random(1, 999999));
 
     if (http.begin(client, url)) {
       int httpCode = http.GET();
@@ -288,35 +291,35 @@ void fetchAIPhrase() {
 }
 
 void fetchAIEmojiOnly() {
-  if (WiFi.status() != WL_CONNECTED) {
-    aiEmoji = String(fallbackEmojis[random(0, 7)]);
-    syncEyesWithEmoji(aiEmoji);
-    return;
-  }
-  WiFiClientSecure client;
-  client.setInsecure();
-  HTTPClient http;
-  http.useHTTP10(true);
-  http.setTimeout(3500);
-  http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+  unsigned long now = millis();
+  if (WiFi.status() == WL_CONNECTED && (lastNetAiCall == 0 || now - lastNetAiCall > 46000)) {
+    lastNetAiCall = now;
+    WiFiClientSecure client;
+    client.setInsecure();
+    HTTPClient http;
+    http.useHTTP10(true);
+    http.setTimeout(3500);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
 
-  String prompt = "Output%20ONLY%20one%20creative%20ASCII%20kaomoji%20face%20like%20(*_*)%20or%20(<3_<3)%20or%20(>_<)%20or%20(O_O)%20or%20(@_@)%20or%20(:V).%20No%20words.";
-  String url = "https://pollinations.ai" + prompt + "?seed=" + String(random(1, 999999));
+    String prompt = "Output%20ONLY%20one%20creative%20ASCII%20kaomoji%20face%20like%20(*_*)%20or%20(<3_<3)%20or%20(>_<)%20or%20(O_O)%20or%20(@_@)%20or%20(:V).%20No%20words.";
+    String url = String("https://") + "text." + "pollinations.ai/" + prompt + "?seed=" + String(random(1, 999999));
 
-  if (http.begin(client, url)) {
-    if (http.GET() == 200) {
-      String res = http.getString();
-      res.trim();
-      if (res.length() >= 2 && res.length() <= 14) {
-        aiEmoji = res;
-        syncEyesWithEmoji(aiEmoji);
-        http.end();
-        return;
+    if (http.begin(client, url)) {
+      if (http.GET() == 200) {
+        String res = http.getString();
+        res.trim();
+        if (res.length() >= 2 && res.length() <= 14) {
+          aiEmoji = res;
+          syncEyesWithEmoji(aiEmoji);
+          http.end();
+          return;
+        }
       }
+      http.end();
     }
-    http.end();
   }
-  aiEmoji = String(fallbackEmojis[random(0, 7)]);
+  aiEmoji = String(fallbackEmojis[fallbackIdx]);
+  fallbackIdx = (fallbackIdx + 1) % 7;
   syncEyesWithEmoji(aiEmoji);
 }
 void drawEyesByStyle(int style, bool blink) {
@@ -1040,3 +1043,4 @@ void loop() {
     if (currentMode == 0) redrawCurrentScreen();
   }
 }
+
