@@ -381,7 +381,8 @@ String urlEncode(const String &str) {
 void resolveCityCoordsIfNeeded() {
   if (WiFi.status() != WL_CONNECTED || city == cachedCoordsCity) return;
   WiFiClientSecure client; client.setInsecure(); HTTPClient http;
-  String url = String("https://") + "geocoding-api." + "https://open-meteo.com" + urlEncode(city) + "&count=1&language=en&format=json";
+  String url = String("https://") + "geocoding-api." + "open-meteo.com" + "/v1/search?name=" + urlEncode(city) + "&count=1&language=en&format=json";
+
   if (http.begin(client, url)) {
     if (http.GET() == 200) {
       JSONVar data = JSON.parse(http.getString());
